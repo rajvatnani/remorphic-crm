@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { getCampaignCustomers } from '@/app/actions/page-data'
+import { lastSeen } from '@/lib/activity'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import {
@@ -89,7 +90,7 @@ function InactiveTable({
           <TableRow className="bg-fest-cream hover:bg-fest-cream">
             <TableHead className="font-medium">Name</TableHead>
             <TableHead className="font-medium">Phone</TableHead>
-            <TableHead className="font-medium">Last Visit</TableHead>
+            <TableHead className="font-medium">Last Seen</TableHead>
             <TableHead className="font-medium">Days Inactive</TableHead>
             <TableHead className="font-medium text-right">Message</TableHead>
           </TableRow>
@@ -106,7 +107,7 @@ function InactiveTable({
             <TableRow key={customer.id}>
               <TableCell className="font-medium text-fest-ink">{customer.name}</TableCell>
               <TableCell className="text-gray-600">{customer.phone}</TableCell>
-              <TableCell data-label="Last visit" className="text-gray-600">{formatDate(customer.lastVisit)}</TableCell>
+              <TableCell data-label="Last seen" className="text-gray-600">{formatDate(customer.lastVisit)}</TableCell>
               <TableCell>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">
                   {customer.daysInactive} days
@@ -141,13 +142,8 @@ export default function CampaignsPage() {
       const inactive: InactiveCustomer[] = []
 
       for (const c of customers ?? []) {
-        const visits = c.visits as { visited_at: string }[]
-        const lastVisitStr = visits.length
-          ? visits.reduce((latest, v) =>
-              v.visited_at > latest ? v.visited_at : latest,
-              visits[0].visited_at
-            )
-          : null
+        // Last seen: a visit, an order or an appointment
+        const lastVisitStr = lastSeen(c)
 
         const lastVisitDate = lastVisitStr ? new Date(lastVisitStr) : null
         const daysInactive = lastVisitDate

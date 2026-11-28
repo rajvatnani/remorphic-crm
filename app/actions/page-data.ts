@@ -1,6 +1,7 @@
 'use server'
 
 import { actingBusiness } from '@/lib/acting-business'
+import { ACTIVITY_SELECT, type ActivityRows } from '@/lib/activity'
 
 // Data for the pages that load in the browser (appointments, add visit,
 // campaigns). Loading it here means it follows the business an admin is
@@ -65,7 +66,7 @@ export async function getCampaignCustomers() {
   if (!business) return null
   const { data } = await supabase
     .from('customers')
-    .select('id, name, phone, visits(visited_at)')
+    .select(`id, name, phone, ${ACTIVITY_SELECT}`)
     .eq('business_id', business.id)
-  return { business, customers: (data ?? []) as { id: string; name: string; phone: string; visits: { visited_at: string }[] }[] }
+  return { business, customers: (data ?? []) as ({ id: string; name: string; phone: string } & ActivityRows)[] }
 }
