@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { getSettings, updateBusiness } from '@/app/actions/settings'
-import { MODULES, enabledModules, type ModuleKey } from '@/lib/modules'
+import { MODULES, moduleSwitches, type ModuleKey } from '@/lib/modules'
 import { canSendEmail } from '@/app/actions/orders'
 import ShopSettings from './shop-settings'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -19,12 +19,15 @@ export default function FeaturesCard({
 }) {
   const router = useRouter()
   const [businessId, setBusinessId] = useState<string | null>(null)
-  const [on, setOn] = useState<Record<ModuleKey, boolean> | null>(null)
+  // How each switch is set; Customers also counts as on while Orders and items is on
+  const [switches, setSwitches] = useState<Record<ModuleKey, boolean> | null>(null)
+  const on = switches && { ...switches, visits: switches.visits || switches.orders }
+  const onKey = on && JSON.stringify(on)
 
   // Let the page show or hide fields that belong to a feature
   useEffect(() => {
-    if (on) onModulesChange?.(on)
-  }, [on, onModulesChange])
+    if (onKey) onModulesChange?.(JSON.parse(onKey))
+  }, [onKey, onModulesChange])
   const [shopOn, setShopOn] = useState(false)
   const [slug, setSlug] = useState('')
   const [copied, setCopied] = useState(false)
@@ -49,7 +52,7 @@ export default function FeaturesCard({
       const data = res.business
       setLoginEmail(res.loginEmail)
       setBusinessId(data.id)
-      setOn(enabledModules(data))
+      setSwitches(moduleSwitches(data))
       setShopOn(data.shop_enabled === true)
       setSlug(data.slug ?? '')
       setGstin(data.gstin ?? '')
@@ -63,15 +66,15 @@ export default function FeaturesCard({
   }, [])
 
   function toggle(key: ModuleKey, column: string, value: boolean) {
-    if (!businessId || !on) return
-    const before = on
-    setOn({ ...on, [key]: value })
+    if (!businessId || !switches) return
+    const before = switches
+    setSwitches({ ...switches, [key]: value })
     setError(null)
     startTransition(async () => {
       const res = await updateBusiness({ [column]: value })
       const error = res.ok ? null : { message: res.error }
       if (error) {
-        setOn(before)
+        setSwitches(before)
         setError(error.message.includes('column')
           ? 'Features cannot be saved until the database update for orders has been run.'
           : error.message)
@@ -187,18 +190,23 @@ export default function FeaturesCard({
       </CardHeader>
       <CardContent className="space-y-3">
         {!on && <p className="text-sm text-gray-400">Loading…</p>}
-        {on && MODULES.map(m => (
+        {on && MODULES.map(m => {
+          // Customers stays on while Orders and items is on
+          const locked = m.key === 'visits' && on.orders
+          return (
           <Fragment key={m.key}>
-          <label className="flex items-start justify-between gap-4 cursor-pointer">
+          <label className={`flex items-start justify-between gap-4 ${locked ? 'cursor-default' : 'cursor-pointer'}`}>
             <span>
               <span className="block text-sm font-medium text-fest-ink">{m.label}</span>
-              <span className="block text-xs text-gray-500">{m.description}</span>
+              <span className="block text-xs text-gray-500">
+                {locked ? 'On because Orders and items is on: orders are placed by customers' : m.description}
+              </span>
             </span>
             <input
               type="checkbox"
               role="switch"
               checked={on[m.key]}
-              disabled={pending}
+              disabled={pending || locked}
               onChange={e => toggle(m.key, m.column, e.target.checked)}
               className="mt-1 h-4 w-4 accent-[#C81E5B]"
             />
@@ -209,7 +217,8 @@ export default function FeaturesCard({
             </div>
           )}
           </Fragment>
-        ))}
+          )
+        })}
         {on?.orders && (
           <div className="ml-4 pl-4 border-l-2 border-fest-line space-y-2">
             <label className="flex items-start justify-between gap-4 cursor-pointer">
