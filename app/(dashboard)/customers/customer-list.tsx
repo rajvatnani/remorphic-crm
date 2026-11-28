@@ -144,7 +144,7 @@ export default function CustomerList({ customers, label }: { customers: Customer
             <TableRow className="bg-fest-cream hover:bg-fest-cream">
               <SortableHead label="Name" sortKey="name" sort={sort} onSort={handleSort} />
               <SortableHead label="Phone" sortKey="phone" sort={sort} onSort={handleSort} />
-              <SortableHead label="Last Visit" sortKey="lastVisit" sort={sort} onSort={handleSort} />
+              <SortableHead label="Last Seen" sortKey="lastVisit" sort={sort} onSort={handleSort} />
               <SortableHead label="Status" sortKey="status" sort={sort} onSort={handleSort} />
               <SortableHead label="Visits" sortKey="visits" sort={sort} onSort={handleSort} className="text-center" />
               <TableCell className="h-10 px-2" />
@@ -169,7 +169,7 @@ export default function CustomerList({ customers, label }: { customers: Customer
                   <span className="font-medium text-fest-ink">{row.name}</span>
                 </TableCell>
                 <TableCell className="text-gray-600">{row.phone}</TableCell>
-                <TableCell data-label="Last visit" className="text-gray-600">{formatDate(row.lastVisit)}</TableCell>
+                <TableCell data-label="Last seen" className="text-gray-600">{formatDate(row.lastVisit)}</TableCell>
                 <TableCell>
                   <Badge
                     variant={row.isActive ? 'default' : 'secondary'}

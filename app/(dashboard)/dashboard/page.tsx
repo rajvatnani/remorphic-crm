@@ -1,4 +1,5 @@
 import { getBusinessContext } from '@/lib/get-business-context'
+import { ACTIVITY_SELECT, lastSeen, type ActivityRows } from '@/lib/activity'
 import { enabledModules } from '@/lib/modules'
 import { formatRupees } from '@/lib/money'
 import {
@@ -36,7 +37,7 @@ export default async function DashboardPage() {
     { count: apptsToday },
     { count: apptsPending },
   ] = await Promise.all([
-    supabase.from('customers').select(on.visits ? 'id, visits(visited_at)' : 'id').eq('business_id', business.id),
+    supabase.from('customers').select(`id, ${ACTIVITY_SELECT}`).eq('business_id', business.id),
     on.visits
       ? supabase.from('visits').select('id', { count: 'exact', head: true }).eq('business_id', business.id).gte('visited_at', monthStart)
       : none,
@@ -84,8 +85,7 @@ export default async function DashboardPage() {
   let inactiveCount = 0
   if (on.visits) {
     for (const customer of customers ?? []) {
-      const visits = (customer as { visits?: { visited_at: string }[] }).visits ?? []
-      const last = visits.reduce((latest, v) => (v.visited_at > latest ? v.visited_at : latest), '')
+      const last = lastSeen(customer as ActivityRows, today)
       if (last && last >= thresholdStr) activeCount++
       else inactiveCount++
     }
@@ -94,8 +94,8 @@ export default async function DashboardPage() {
     { title: `Total ${label}s`, value: customers?.length ?? 0, icon: Users, color: 'text-gray-600', bg: 'bg-gray-100', href: '/customers' },
     ...(on.visits
       ? [
-          { title: `Active ${label}s`, value: activeCount, icon: UserCheck, color: 'text-[#C81E5B]', bg: 'bg-[#C81E5B]/10', note: `Visited within ${threshold} days` },
-          { title: `Inactive ${label}s`, value: inactiveCount, icon: UserX, color: 'text-amber-600', bg: 'bg-amber-50', note: `No visit in ${threshold}+ days`, href: '/campaigns' },
+          { title: `Active ${label}s`, value: activeCount, icon: UserCheck, color: 'text-[#C81E5B]', bg: 'bg-[#C81E5B]/10', note: `Seen within ${threshold} days` },
+          { title: `Inactive ${label}s`, value: inactiveCount, icon: UserX, color: 'text-amber-600', bg: 'bg-amber-50', note: `Not seen in ${threshold}+ days`, href: '/campaigns' },
           { title: 'Visits This Month', value: visitsThisMonth ?? 0, icon: CalendarDays, color: 'text-blue-600', bg: 'bg-blue-50', href: '/visits' },
         ]
       : []),

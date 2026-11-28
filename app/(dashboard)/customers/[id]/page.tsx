@@ -1,4 +1,5 @@
 import { getBusinessContext } from '@/lib/get-business-context'
+import { ACTIVITY_SELECT, lastSeen, activeSince, type ActivityRows } from '@/lib/activity'
 import { enabledModules } from '@/lib/modules'
 import { loadOrderData } from '@/lib/orders-data'
 import OrderList from '@/components/orders/order-list'
@@ -50,11 +51,16 @@ export default async function CustomerDetailPage({
   const threshold = business.inactive_threshold_days
   const label = business.customer_label ?? 'Customer'
 
-  const thresholdDate = new Date()
-  thresholdDate.setDate(thresholdDate.getDate() - threshold)
-  const thresholdStr = thresholdDate.toISOString().split('T')[0]
+  const thresholdStr = activeSince(threshold)
 
-  const lastVisit = visits?.length ? visits[0].visited_at : null
+  // Last seen: a visit, an order or an appointment
+  const { data: activity } = await supabase
+    .from('customers')
+    .select(ACTIVITY_SELECT)
+    .eq('id', id)
+    .eq('business_id', business.id)
+    .maybeSingle()
+  const lastVisit = activity ? lastSeen(activity as ActivityRows) : null
   const isActive = lastVisit ? lastVisit >= thresholdStr : false
 
   return (
@@ -106,7 +112,7 @@ export default async function CustomerDetailPage({
         </Card>
         <Card className="shadow-none border-0">
           <CardHeader className="pb-1 pt-4">
-            <CardTitle className="text-xs text-gray-500 font-medium">Last Visit</CardTitle>
+            <CardTitle className="text-xs text-gray-500 font-medium">Last Seen</CardTitle>
           </CardHeader>
           <CardContent className="pb-4">
             <p className="text-sm font-semibold text-fest-ink">

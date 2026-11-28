@@ -2,6 +2,7 @@ import { getBusinessContext } from '@/lib/get-business-context'
 import AddCustomerDialog from './add-customer-dialog'
 import CustomerList from './customer-list'
 import ExportCsvButton from '@/components/export-csv-button'
+import { ACTIVITY_SELECT, lastSeen, activeSince } from '@/lib/activity'
 
 export default async function CustomersPage() {
   const ctx = await getBusinessContext()
@@ -11,24 +12,18 @@ export default async function CustomersPage() {
   const threshold = business.inactive_threshold_days
   const label = business.customer_label ?? 'Customer'
 
-  const thresholdDate = new Date()
-  thresholdDate.setDate(thresholdDate.getDate() - threshold)
-  const thresholdStr = thresholdDate.toISOString().split('T')[0]
+  const thresholdStr = activeSince(threshold)
 
   const { data: customers } = await supabase
     .from('customers')
-    .select('id, name, phone, gender, dob, created_at, nudge_sent_at, visits(visited_at)')
+    .select(`id, name, phone, gender, dob, created_at, nudge_sent_at, ${ACTIVITY_SELECT}`)
     .eq('business_id', business.id)
     .order('created_at', { ascending: false })
 
   const rows = (customers ?? []).map((c: any) => {
     const customerVisits = c.visits as { visited_at: string }[]
-    const lastVisit = customerVisits.length
-      ? customerVisits.reduce((latest, v) =>
-          v.visited_at > latest ? v.visited_at : latest,
-          customerVisits[0].visited_at
-        )
-      : null
+    // Last seen: a visit, an order or an appointment
+    const lastVisit = lastSeen(c)
     const isActive = lastVisit ? lastVisit >= thresholdStr : false
     return {
       id: c.id,
