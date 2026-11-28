@@ -1,14 +1,13 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { actingBusiness } from '@/lib/acting-business'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { normalizePhone } from '@/lib/phone'
 import { sendWhatsApp, visitThankYouMessage, appointmentConfirmMessage } from '@/lib/whatsapp'
 
 export async function bookAppointment(formData: FormData) {
-  const supabase = await createClient()
-  const { data: business } = await supabase.from('businesses').select('id, name').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) throw new Error('No business found')
 
   let customerId = formData.get('customer_id') as string
@@ -60,8 +59,7 @@ export async function bookAppointment(formData: FormData) {
 }
 
 export async function confirmAppointment(appointmentId: string) {
-  const supabase = await createClient()
-  const { data: business } = await supabase.from('businesses').select('id, name').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) throw new Error('No business found')
 
   const { data: appt } = await supabase
@@ -114,7 +112,7 @@ export async function confirmAppointment(appointmentId: string) {
 }
 
 export async function cancelAppointment(appointmentId: string) {
-  const supabase = await createClient()
+  const { supabase } = await actingBusiness()
 
   const { error } = await supabase
     .from('appointments')
@@ -126,8 +124,7 @@ export async function cancelAppointment(appointmentId: string) {
 }
 
 export async function approveBooking(appointmentId: string) {
-  const supabase = await createClient()
-  const { data: business } = await supabase.from('businesses').select('id, name').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) throw new Error('No business found')
 
   const { data: appt } = await supabase
@@ -161,8 +158,7 @@ export async function approveBooking(appointmentId: string) {
 }
 
 export async function declineBooking(appointmentId: string) {
-  const supabase = await createClient()
-  const { data: business } = await supabase.from('businesses').select('id, name').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) throw new Error('No business found')
 
   const { data: appt } = await supabase
@@ -218,8 +214,7 @@ export async function changeAppointment(
   if (!DATE_RE.test(date) || !SLOT_RE.test(slot)) return { ok: false, error: 'Pick a date and time.' }
   if (!service) return { ok: false, error: 'Enter a service.' }
 
-  const supabase = await createClient()
-  const { data: business } = await supabase.from('businesses').select('id, name').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) return { ok: false, error: 'No business found.' }
 
   const { data: appt } = await supabase
@@ -289,8 +284,7 @@ export async function changeAppointment(
 }
 
 export async function saveAppointmentConfig(formData: FormData) {
-  const supabase = await createClient()
-  const { data: business } = await supabase.from('businesses').select('id').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) throw new Error('No business found')
 
   const openDays = formData.getAll('open_days').map(Number)
@@ -317,14 +311,14 @@ export async function saveAppointmentConfig(formData: FormData) {
 // Looks the file up from an appointment the caller can see (RLS), so a signed
 // link cannot be requested for an arbitrary path.
 export async function getPaymentScreenshotUrl(appointmentId: string): Promise<string | null> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
+  const { supabase, business } = await actingBusiness()
+  if (!business) return null
 
   const { data: appt } = await supabase
     .from('appointments')
     .select('payment_screenshot')
     .eq('id', appointmentId)
+    .eq('business_id', business.id)
     .maybeSingle()
 
   const stored = appt?.payment_screenshot as string | null | undefined

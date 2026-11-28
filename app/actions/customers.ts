@@ -1,17 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { actingBusiness } from '@/lib/acting-business'
 import { normalizePhone } from '@/lib/phone'
 import { sendWhatsApp } from '@/lib/whatsapp'
 
 export async function addCustomer(formData: FormData) {
-  const supabase = await createClient()
-
-  const { data: business } = await supabase
-    .from('businesses')
-    .select('id')
-    .single()
+  const { supabase, business } = await actingBusiness()
 
   if (!business) throw new Error('No business found')
 
@@ -45,12 +40,7 @@ export async function addCustomer(formData: FormData) {
 }
 
 export async function updateCustomer(customerId: string, formData: FormData) {
-  const supabase = await createClient()
-
-  const { data: business } = await supabase
-    .from('businesses')
-    .select('id')
-    .single()
+  const { supabase, business } = await actingBusiness()
 
   if (!business) throw new Error('No business found')
 
@@ -77,9 +67,7 @@ export async function updateCustomer(customerId: string, formData: FormData) {
 }
 
 export async function nudgeCustomer(customerId: string): Promise<{ ok: boolean; error?: string }> {
-  const supabase = await createClient()
-
-  const { data: business } = await supabase.from('businesses').select('id, name').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) return { ok: false, error: 'Business not found' }
 
   const { data: customer } = await supabase
@@ -111,12 +99,7 @@ export async function nudgeCustomer(customerId: string): Promise<{ ok: boolean; 
 }
 
 export async function deleteCustomer(customerId: string) {
-  const supabase = await createClient()
-
-  const { data: business } = await supabase
-    .from('businesses')
-    .select('id')
-    .single()
+  const { supabase, business } = await actingBusiness()
 
   if (!business) throw new Error('No business found')
 

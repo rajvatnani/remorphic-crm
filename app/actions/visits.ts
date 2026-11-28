@@ -2,14 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { actingBusiness } from '@/lib/acting-business'
 import { normalizePhone } from '@/lib/phone'
 import { sendWhatsApp, visitThankYouMessage } from '@/lib/whatsapp'
 
 export async function addVisit(formData: FormData) {
-  const supabase = await createClient()
-
-  const { data: business } = await supabase.from('businesses').select('id, name').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) throw new Error('No business found')
 
   const customerId = formData.get('customer_id') as string
@@ -44,9 +42,7 @@ export async function addVisit(formData: FormData) {
 }
 
 export async function addCustomerAndVisit(formData: FormData) {
-  const supabase = await createClient()
-
-  const { data: business } = await supabase.from('businesses').select('id, name').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) throw new Error('No business found')
 
   const customerName = (formData.get('new_customer_name') as string).trim()

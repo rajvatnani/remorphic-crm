@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useTransition, useRef } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { getAppointmentsBase, getAppointmentsOn, getSlotCounts } from '@/app/actions/page-data'
 import {
   bookAppointment,
   confirmAppointment,
@@ -308,22 +308,9 @@ function ChangeBookingDialog({
   useEffect(() => {
     if (!appt || !date) return
     let stale = false
-    createClient()
-      .from('appointments')
-      .select('id, slot_time')
-      .eq('business_id', appt.business_id)
-      .eq('appointment_date', date)
-      .neq('status', 'cancelled')
-      .neq('id', appt.id)
-      .then(({ data }) => {
-        if (stale) return
-        const c: Record<string, number> = {}
-        for (const row of data ?? []) {
-          const key = (row.slot_time as string).slice(0, 5)
-          c[key] = (c[key] ?? 0) + 1
-        }
-        setCounts(c)
-      })
+    getSlotCounts(date, appt.id).then(c => {
+      if (!stale) setCounts(c)
+    })
     return () => { stale = true }
   }, [appt, date])
 
@@ -437,18 +424,11 @@ export default function AppointmentsPage() {
   const [skippedToday, setSkippedToday] = useState(false)
   const firstLoad = useRef(true)
 
-  const supabase = createClient()
-
   async function loadBase() {
-    const { data: biz } = await supabase.from('businesses').select('*').single()
-    if (!biz) return
-    setBusiness(biz)
-
-    const [{ data: cfg }, { data: custs }, { count: pc }] = await Promise.all([
-      supabase.from('appointment_config').select('*').eq('business_id', biz.id).single(),
-      supabase.from('customers').select('id, name, phone').eq('business_id', biz.id).order('name'),
-      supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('business_id', biz.id).eq('status', 'pending'),
-    ])
+    const res = await getAppointmentsBase()
+    if (!res) return
+    setBusiness(res.business)
+    const { config: cfg, customers: custs, pendingCount: pc } = res
 
     setConfig(cfg ?? null)
     // Opening the page on a closed day shows nothing useful: start on the next open day instead.
@@ -470,14 +450,7 @@ export default function AppointmentsPage() {
 
   async function loadAppointments(d: string) {
     setLoading(true)
-    const { data: biz } = await supabase.from('businesses').select('id').single()
-    if (!biz) return
-    const { data } = await supabase
-      .from('appointments')
-      .select('*, customers(name, phone)')
-      .eq('business_id', biz.id)
-      .eq('appointment_date', d)
-      .order('slot_time')
+    const data = await getAppointmentsOn(d)
     setAppointments((data as AppointmentWithCustomer[]) ?? [])
     setLoading(false)
   }

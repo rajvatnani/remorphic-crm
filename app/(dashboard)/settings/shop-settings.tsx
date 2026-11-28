@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { getSettings, updateBusiness } from '@/app/actions/settings'
 import { toPaise, toRupeesInput } from '@/lib/money'
 import { UPI_RE } from '@/lib/links'
 
@@ -20,13 +20,10 @@ export default function ShopSettings({ businessId }: { businessId: string }) {
   const [pending, startTransition] = useTransition()
 
   useEffect(() => {
-    createClient()
-      .from('businesses')
-      .select('shop_description, upi_id, delivery_flat_paise, free_delivery_above_paise, show_sold_out')
-      .eq('id', businessId)
-      .single()
-      .then(({ data, error }) => {
-        if (error) { setError('Shop settings need the database update for the shop page.'); return }
+    getSettings()
+      .then(res => {
+        const data = res?.business
+        if (!data || !('upi_id' in data)) { setError('Shop settings need the database update for the shop page.'); return }
         setDescription(data.shop_description ?? '')
         setUpi(data.upi_id ?? '')
         setDelivery(data.delivery_flat_paise ? toRupeesInput(data.delivery_flat_paise) : '')
@@ -47,16 +44,14 @@ export default function ShopSettings({ businessId }: { businessId: string }) {
     setError(null)
     setSaved(false)
     startTransition(async () => {
-      const { error } = await createClient()
-        .from('businesses')
-        .update({
+      const res = await updateBusiness({
           shop_description: description.trim().slice(0, 120) || null,
           upi_id: upiId || null,
           delivery_flat_paise: flat,
           free_delivery_above_paise: free,
           show_sold_out: showSoldOut,
         })
-        .eq('id', businessId)
+      const error = res.ok ? null : { message: res.error }
       if (error) { setError(error.message); return }
       setSaved(true)
     })

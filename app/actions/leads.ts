@@ -1,18 +1,17 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { actingBusiness } from '@/lib/acting-business'
 import { normalizePhone } from '@/lib/phone'
 
-async function getBusiness(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const { data: business } = await supabase.from('businesses').select('id').single()
+async function getBusiness() {
+  const { supabase, business } = await actingBusiness()
   if (!business) throw new Error('No business found')
-  return business
+  return { supabase, business }
 }
 
 export async function addLead(formData: FormData) {
-  const supabase = await createClient()
-  const business = await getBusiness(supabase)
+  const { supabase, business } = await getBusiness()
 
   const name = formData.get('name') as string
   const phone = formData.get('phone') as string
@@ -33,8 +32,7 @@ export async function addLead(formData: FormData) {
 }
 
 export async function updateLead(leadId: string, formData: FormData) {
-  const supabase = await createClient()
-  const business = await getBusiness(supabase)
+  const { supabase, business } = await getBusiness()
 
   const name = formData.get('name') as string
   const phone = formData.get('phone') as string
@@ -58,8 +56,7 @@ export async function updateLead(leadId: string, formData: FormData) {
 }
 
 export async function deleteLead(leadId: string) {
-  const supabase = await createClient()
-  const business = await getBusiness(supabase)
+  const { supabase, business } = await getBusiness()
 
   const { error } = await supabase
     .from('leads')
@@ -73,8 +70,7 @@ export async function deleteLead(leadId: string) {
 }
 
 export async function addInteraction(leadId: string, formData: FormData) {
-  const supabase = await createClient()
-  const business = await getBusiness(supabase)
+  const { supabase, business } = await getBusiness()
 
   const type = formData.get('type') as string
   const notes = (formData.get('notes') as string)?.trim() || null
@@ -103,8 +99,7 @@ export async function addInteraction(leadId: string, formData: FormData) {
 }
 
 export async function updateInteraction(interactionId: string, leadId: string, formData: FormData) {
-  const supabase = await createClient()
-  const business = await getBusiness(supabase)
+  const { supabase, business } = await getBusiness()
 
   const type = formData.get('type') as string
   const notes = (formData.get('notes') as string)?.trim() || null
@@ -135,8 +130,7 @@ export async function updateInteraction(interactionId: string, leadId: string, f
 }
 
 export async function deleteInteraction(interactionId: string) {
-  const supabase = await createClient()
-  const business = await getBusiness(supabase)
+  const { supabase, business } = await getBusiness()
 
   const { error } = await supabase
     .from('lead_interactions')

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { getBusinessAndCustomers } from '@/app/actions/page-data'
 import { addVisit, addCustomerAndVisit } from '@/app/actions/visits'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,17 +30,11 @@ export default function AddVisitPage() {
   const searchRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const supabase = createClient()
     async function load() {
-      const { data: biz } = await supabase.from('businesses').select('*').single()
-      if (!biz) return
-      setBusiness(biz)
-      const { data: custs } = await supabase
-        .from('customers')
-        .select('id, name, phone')
-        .eq('business_id', biz.id)
-        .order('name')
-      setCustomers(custs ?? [])
+      const res = await getBusinessAndCustomers()
+      if (!res) return
+      setBusiness(res.business)
+      setCustomers(res.customers)
 
       const params = new URLSearchParams(window.location.search)
       const preId = params.get('customerId')

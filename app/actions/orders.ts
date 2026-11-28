@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { actingBusiness } from '@/lib/acting-business'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { emailConfigured } from '@/lib/email'
 import { normalizePhone, isValidPhone } from '@/lib/phone'
@@ -12,10 +12,16 @@ import { cleanTags } from '@/lib/item-tags'
 type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 
 async function getBusiness() {
-  const supabase = await createClient()
-  const { data: business } = await supabase.from('businesses').select('id').single()
+  const { supabase, business, isAdminViewing } = await actingBusiness()
   if (!business) throw new Error('No business found')
-  return { supabase, business }
+  return { supabase, business, isAdminViewing }
+}
+
+// These database functions find the business from the signed-in user, so they
+// cannot act for a business an admin is only viewing
+const ADMIN_VIEW_BLOCKED = {
+  ok: false as const,
+  error: "Orders and stock can't be changed in admin view yet. Sign in as the business to change them.",
 }
 
 function refresh() {
@@ -244,7 +250,8 @@ function cleanOrder(input: OrderInput) {
 export async function createOrder(customerId: string, input: OrderInput): Promise<Result<{ id: string }>> {
   const o = cleanOrder(input)
   if ('error' in o) return { ok: false, error: o.error! }
-  const { supabase } = await getBusiness()
+  const { supabase, isAdminViewing } = await getBusiness()
+  if (isAdminViewing) return ADMIN_VIEW_BLOCKED
   const { data, error } = await supabase.rpc('create_order', {
     p_customer_id: customerId,
     p_lines: o.lines,
@@ -261,7 +268,8 @@ export async function createOrder(customerId: string, input: OrderInput): Promis
 export async function updateOrder(orderId: string, input: OrderInput): Promise<Result> {
   const o = cleanOrder(input)
   if ('error' in o) return { ok: false, error: o.error! }
-  const { supabase } = await getBusiness()
+  const { supabase, isAdminViewing } = await getBusiness()
+  if (isAdminViewing) return ADMIN_VIEW_BLOCKED
   const { error } = await supabase.rpc('update_order', {
     p_order: orderId,
     p_lines: o.lines,
@@ -276,7 +284,8 @@ export async function updateOrder(orderId: string, input: OrderInput): Promise<R
 }
 
 export async function setOrderStatus(orderId: string, status: OrderStatus): Promise<Result> {
-  const { supabase } = await getBusiness()
+  const { supabase, isAdminViewing } = await getBusiness()
+  if (isAdminViewing) return ADMIN_VIEW_BLOCKED
   const { error } = await supabase.rpc('set_order_status', { p_order: orderId, p_status: status })
   if (error) return { ok: false, error: error.message }
   refresh()
@@ -286,7 +295,8 @@ export async function setOrderStatus(orderId: string, status: OrderStatus): Prom
 export async function setOrderPayment(orderId: string, paid: string): Promise<Result> {
   const paise = toPaise(paid)
   if (paise === null || paise < 0) return { ok: false, error: 'Enter the amount received.' }
-  const { supabase } = await getBusiness()
+  const { supabase, isAdminViewing } = await getBusiness()
+  if (isAdminViewing) return ADMIN_VIEW_BLOCKED
   const { error } = await supabase.rpc('set_order_payment', { p_order: orderId, p_paid_paise: paise })
   if (error) return { ok: false, error: error.message }
   refresh()
@@ -296,11 +306,13 @@ export async function setOrderPayment(orderId: string, paid: string): Promise<Re
 // Looks the file up from an order the caller can see (RLS), so a signed
 // link cannot be requested for an arbitrary path.
 export async function getOrderScreenshotUrl(orderId: string): Promise<string | null> {
-  const supabase = await createClient()
+  const { supabase, business } = await actingBusiness()
+  if (!business) return null
   const { data: order } = await supabase
     .from('orders')
     .select('payment_screenshot')
     .eq('id', orderId)
+    .eq('business_id', business.id)
     .maybeSingle()
   const path = order?.payment_screenshot as string | null | undefined
   if (!path) return null
@@ -315,7 +327,8 @@ export type StockReason = 'restock' | 'damaged' | 'correction' | 'other'
 export async function adjustStock(itemId: string, change: number, reason: StockReason, note: string): Promise<Result> {
   const n = Math.trunc(Number(change))
   if (!Number.isFinite(n) || n === 0) return { ok: false, error: 'Enter how many to add or remove.' }
-  const { supabase } = await getBusiness()
+  const { supabase, isAdminViewing } = await getBusiness()
+  if (isAdminViewing) return ADMIN_VIEW_BLOCKED
   const { error } = await supabase.rpc('adjust_stock', {
     p_item: itemId,
     p_change: n,
@@ -362,7 +375,8 @@ export async function changeOrderStatus(
 ): Promise<Result> {
   const cost = details.deliveryCost?.trim() ? toPaise(details.deliveryCost) : null
   if (cost !== null && cost < 0) return { ok: false, error: 'Delivery cost cannot be negative.' }
-  const { supabase } = await getBusiness()
+  const { supabase, isAdminViewing } = await getBusiness()
+  if (isAdminViewing) return ADMIN_VIEW_BLOCKED
   const { error } = await supabase.rpc('change_order_status', {
     p_order: orderId,
     p_status: status,
@@ -382,7 +396,8 @@ export async function recordPayment(orderId: string, paid: string, method: Payme
   const paise = paid.trim() ? toPaise(paid) : 0
   if (paise === null || paise < 0) return { ok: false, error: 'Enter the amount received.' }
   if (!['auto', 'cod', 'refunded'].includes(method)) return { ok: false, error: 'Pick how it was paid.' }
-  const { supabase } = await getBusiness()
+  const { supabase, isAdminViewing } = await getBusiness()
+  if (isAdminViewing) return ADMIN_VIEW_BLOCKED
   const { error } = await supabase.rpc('record_order_payment', {
     p_order: orderId,
     p_paid_paise: paise,
@@ -396,7 +411,8 @@ export async function recordPayment(orderId: string, paid: string, method: Payme
 
 export async function markOrdersSeen(orderIds: string[]): Promise<void> {
   if (!orderIds.length) return
-  const { supabase } = await getBusiness()
+  const { supabase, isAdminViewing } = await getBusiness()
+  if (isAdminViewing) return 
   await supabase.rpc('mark_orders_seen', { p_orders: orderIds })
 }
 

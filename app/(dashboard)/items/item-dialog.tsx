@@ -6,7 +6,7 @@ import { saveItem, type ItemInput } from '@/app/actions/orders'
 import { describeItemFromPhoto } from '@/app/actions/ai'
 import { toRupeesInput } from '@/lib/money'
 import { compressImage } from '@/lib/image'
-import { createClient } from '@/lib/supabase/client'
+import { uploadBusinessImage } from '@/app/actions/settings'
 import { ITEM_TAGS } from '@/lib/item-tags'
 import type { Item, ItemCategory } from '@/types'
 import { Button } from '@/components/ui/button'
@@ -26,7 +26,6 @@ export default function ItemDialog({
   item,
   duplicate = false,
   onClose,
-  businessId,
   categories,
   defaultLowStock,
   aiReady = false,
@@ -36,7 +35,6 @@ export default function ItemDialog({
   item: Item | null
   duplicate?: boolean
   onClose: () => void
-  businessId: string
   categories: ItemCategory[]
   defaultLowStock: number
 }) {
@@ -85,14 +83,13 @@ export default function ItemDialog({
     if (!files.length) return
     setError(null)
     setUploading(files.length)
-    const supabase = createClient()
     for (const file of files) {
       try {
-        const blob = await compressImage(file)
-        const path = `${businessId}/items/${crypto.randomUUID()}.jpg`
-        const { error: upErr } = await supabase.storage.from('business-photos').upload(path, blob, { contentType: 'image/jpeg' })
-        if (upErr) throw new Error(upErr.message)
-        const url = supabase.storage.from('business-photos').getPublicUrl(path).data.publicUrl
+        const form = new FormData()
+        form.set('file', new File([await compressImage(file)], 'item.jpg', { type: 'image/jpeg' }))
+        const res = await uploadBusinessImage('item', form)
+        if (!res.ok) throw new Error(res.error)
+        const url = res.data!.url
         setPhotos(p => [...p, url].slice(0, MAX_PHOTOS))
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not upload a photo.')

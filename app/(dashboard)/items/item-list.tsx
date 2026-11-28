@@ -16,7 +16,6 @@ import { Plus, Pencil, Trash2, Search, Tags, Copy, Archive, ArchiveRestore, Link
 export default function ItemList({
   items,
   categories,
-  businessId,
   defaultLowStock,
   shopPath,
   aiReady = false,
@@ -24,7 +23,6 @@ export default function ItemList({
   aiReady?: boolean
   items: Item[]
   categories: ItemCategory[]
-  businessId: string
   defaultLowStock: number
   /** /shop/<slug> when the shop link is on, for copying item links */
   shopPath: string | null
@@ -277,7 +275,6 @@ export default function ItemList({
           key={editing?.id ?? (duplicating ? `dup-${duplicating.id}` : 'new')}
           item={editing ?? duplicating}
           duplicate={Boolean(duplicating)}
-          businessId={businessId}
           categories={categories}
           defaultLowStock={defaultLowStock}
           aiReady={aiReady}
