@@ -1,5 +1,3 @@
-import { enabledModules } from '@/lib/modules'
-import ModuleOff from '@/components/orders/module-off'
 import { getBusinessContext } from '@/lib/get-business-context'
 import AddCustomerDialog from './add-customer-dialog'
 import CustomerList from './customer-list'
@@ -9,7 +7,6 @@ export default async function CustomersPage() {
   const ctx = await getBusinessContext()
   if (!ctx) return null
   const { supabase, business } = ctx
-  if (!enabledModules(business).visits) return <ModuleOff title="Customers" feature="Customers" />
 
   const threshold = business.inactive_threshold_days
   const label = business.customer_label ?? 'Customer'

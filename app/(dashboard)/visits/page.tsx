@@ -1,5 +1,3 @@
-import { enabledModules } from '@/lib/modules'
-import ModuleOff from '@/components/orders/module-off'
 import { getBusinessContext } from '@/lib/get-business-context'
 import VisitLog from './visit-log'
 
@@ -7,7 +5,6 @@ export default async function VisitsPage() {
   const ctx = await getBusinessContext()
   if (!ctx) return null
   const { supabase, business } = ctx
-  if (!enabledModules(business).visits) return <ModuleOff title="Visit Log" feature="Customers" />
 
   const label = business.customer_label ?? 'Customer'
 

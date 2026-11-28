@@ -14,13 +14,13 @@ import {
 
 export type ModuleKey = 'leads' | 'appointments' | 'visits' | 'orders'
 
-// The Settings switches. 'visits' is the Customers switch: customers, their
-// visits and win-back campaigns (stored in visits_enabled).
+// Every business has customers, visits and campaigns. The Settings switches
+// add what a kind of business needs on top. 'visits' is always on and has no
+// switch (visits_enabled is no longer used).
 export const MODULES: { key: ModuleKey; column: keyof Business; label: string; description: string }[] = [
-  { key: 'leads', column: 'leads_enabled', label: 'Leads', description: 'Enquiries and their interactions' },
-  { key: 'visits', column: 'visits_enabled', label: 'Customers', description: 'Customers, their visits and win-back campaigns' },
-  { key: 'appointments', column: 'appointments_enabled', label: 'Appointments', description: 'Slots, online booking and approvals' },
-  { key: 'orders', column: 'orders_enabled', label: 'Orders and items', description: 'What you sell, orders, stock and payments. Turns on Customers too.' },
+  { key: 'leads', column: 'leads_enabled', label: 'Leads', description: 'Enquiries and their interactions, e.g. for real estate agents' },
+  { key: 'appointments', column: 'appointments_enabled', label: 'Appointments', description: 'Slots, online booking and approvals, e.g. for doctors, turfs and courts' },
+  { key: 'orders', column: 'orders_enabled', label: 'Orders and items', description: 'What you sell, orders, stock and payments, e.g. for online shops' },
 ]
 
 /** How each switch is set. Columns are missing until orders_migration.sql has
@@ -29,16 +29,14 @@ export function moduleSwitches(business: Partial<Business>): Record<ModuleKey, b
   return {
     leads: business.leads_enabled !== false,
     appointments: business.appointments_enabled !== false,
-    visits: business.visits_enabled !== false,
+    visits: true,
     orders: business.orders_enabled === true,
   }
 }
 
-/** What is actually on: orders are placed by customers, so Orders and items
- *  turns Customers on as well. */
+/** What is on for this business */
 export function enabledModules(business: Partial<Business>): Record<ModuleKey, boolean> {
-  const s = moduleSwitches(business)
-  return { ...s, visits: s.visits || s.orders }
+  return moduleSwitches(business)
 }
 
 export function navItems(business: Business, short = false): { href: string; label: string; icon: LucideIcon }[] {
