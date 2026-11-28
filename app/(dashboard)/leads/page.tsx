@@ -1,3 +1,5 @@
+import { enabledModules } from '@/lib/modules'
+import ModuleOff from '@/components/orders/module-off'
 import { getBusinessContext } from '@/lib/get-business-context'
 import Link from 'next/link'
 import { BellRing } from 'lucide-react'
@@ -27,6 +29,7 @@ export default async function LeadsPage({
   const ctx = await getBusinessContext()
   if (!ctx) return null
   const { supabase, business } = ctx
+  if (!enabledModules(business).leads) return <ModuleOff title="Leads" feature="Leads" />
 
   const today = localDateStr(new Date())
 
