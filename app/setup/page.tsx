@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import AuthShell from '@/components/auth-shell'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { normalizePhone } from '@/lib/phone'
 import type { BusinessTypeRecord } from '@/types'
@@ -64,22 +64,12 @@ export default function SetupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <Card className="w-full max-w-lg shadow-sm">
-        <CardHeader className="text-center pb-4">
-          <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 rounded-xl bg-[#F15A24] flex items-center justify-center">
-              <span className="text-white font-bold text-2xl">R</span>
-            </div>
-          </div>
-          <CardTitle className="font-heading text-3xl font-bold tracking-tight">Set up your business</CardTitle>
-          <CardDescription>Tell us about your business to get started</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <AuthShell wide title="Set up your business" subtitle="Tell us about your business to get started">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Business Name</Label>
               <Input
+                className="h-11"
                 id="name"
                 value={name}
                 onChange={e => setName(e.target.value)}
@@ -103,6 +93,7 @@ export default function SetupPage() {
             <div className="space-y-2">
               <Label htmlFor="ownerName">Owner Name</Label>
               <Input
+                className="h-11"
                 id="ownerName"
                 value={ownerName}
                 onChange={e => setOwnerName(e.target.value)}
@@ -113,27 +104,26 @@ export default function SetupPage() {
             <div className="space-y-2">
               <Label htmlFor="phone">Business Phone</Label>
               <Input
+                className="h-11"
                 id="phone"
                 type="tel"
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
-                placeholder="+1 (555) 000-0000"
+                placeholder="98765 43210"
                 required
               />
             </div>
             {error && (
-              <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-md">{error}</p>
+              <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-xl">{error}</p>
             )}
             <Button
               type="submit"
-              className="w-full bg-[#F15A24] hover:bg-[#d44d1b] text-white"
+              className="w-full h-11 text-base"
               disabled={loading}
             >
               {loading ? 'Creating…' : 'Create Business'}
             </Button>
           </form>
-        </CardContent>
-      </Card>
-    </div>
+    </AuthShell>
   )
 }

@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import type { Business } from '@/types'
 import { cn } from '@/lib/utils'
 import { navItems as buildNavItems } from '@/lib/modules'
-import Toran from '@/app/(dashboard)/dashboard/toran'
+import Toran from '@/components/toran'
 import { Settings, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 

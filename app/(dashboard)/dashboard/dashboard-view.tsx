@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { enabledModules } from '@/lib/modules'
 import type { ReportItem } from '@/lib/reports'
 import ShareLinks from './share-links'
-import Toran from './toran'
+import Toran from '@/components/toran'
 import { ShoppingBag, Hourglass, Camera, Plus, type LucideIcon } from 'lucide-react'
 
 export interface Stat {

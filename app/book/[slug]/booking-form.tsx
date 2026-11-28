@@ -3,6 +3,7 @@
 import { useState, useEffect, useTransition } from 'react'
 import { getSlotAvailability, createOnlineBooking } from '@/app/actions/online-booking'
 import { ChevronLeft, ChevronRight, CheckCircle, CalendarDays, Clock, MapPin, Upload } from 'lucide-react'
+import Toran from '@/components/toran'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -158,14 +159,14 @@ export default function BookingForm({
 
   if (!config) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-rose-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl shadow-sm border border-orange-100 p-10 max-w-sm w-full text-center">
+      <div className="min-h-screen bg-fest-cream text-fest-ink flex items-center justify-center p-4">
+        <div className="bg-white rounded-[2rem] shadow-sm border border-fest-line p-10 max-w-sm w-full text-center">
           {business.photo ? (
             <img src={business.photo} alt={business.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-4 shadow-md" />
           ) : (
             <div className="text-5xl mb-4">{TYPE_EMOJI[business.type] ?? '🏢'}</div>
           )}
-          <h1 className="text-2xl font-bold text-gray-900 mb-1">{business.name}</h1>
+          <h1 className="font-display text-3xl font-bold text-fest-ink mb-1">{business.name}</h1>
           {business.address && (
             <p className="flex items-center justify-center gap-1 text-gray-400 text-sm mb-2">
               <MapPin className="w-3.5 h-3.5 shrink-0" />{business.address}
@@ -248,12 +249,12 @@ export default function BookingForm({
   // ── STEP: DONE ─────────────────────────────────────────────────────────────
   if (step === 'done') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-rose-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl shadow-md p-10 max-w-sm w-full text-center">
-          <div className="flex items-center justify-center w-20 h-20 rounded-full bg-green-100 mx-auto mb-6">
-            <CheckCircle className="w-10 h-10 text-green-500" />
+      <div className="min-h-screen bg-fest-cream text-fest-ink flex items-center justify-center p-4">
+        <div className="bg-white rounded-[2rem] border border-fest-line shadow-md p-10 max-w-sm w-full text-center">
+          <div className="flex items-center justify-center w-20 h-20 rounded-full bg-fest-leafsoft mx-auto mb-6">
+            <CheckCircle className="w-10 h-10 text-fest-leaf" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">You're all set!</h2>
+          <h2 className="font-display text-3xl font-bold text-fest-ink mb-2">You're all set!</h2>
           <p className="text-gray-500 mb-6">
             Your booking request at <span className="font-semibold text-gray-800">{business.name}</span> for{' '}
             <span className="font-semibold text-gray-800">
@@ -261,7 +262,7 @@ export default function BookingForm({
             </span>{' '}
             has been submitted.
           </p>
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-sm text-amber-800">
+          <div className="bg-fest-marigoldsoft/60 border border-fest-marigold/40 rounded-2xl px-4 py-3 text-sm text-fest-ink">
             {phone.trim()
               ? "We'll send you a WhatsApp confirmation once it's approved."
               : `${business.name} will confirm your booking.`}
@@ -279,17 +280,17 @@ export default function BookingForm({
   // ── STEP: DETAILS ──────────────────────────────────────────────────────────
   if (step === 'details') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-rose-50 flex items-start justify-center p-4 pt-16">
-        <div className="bg-white rounded-3xl shadow-md p-8 max-w-sm w-full">
+      <div className="min-h-screen bg-fest-cream text-fest-ink flex items-start justify-center p-4 pt-16">
+        <div className="bg-white rounded-[2rem] border border-fest-line shadow-md p-8 max-w-sm w-full">
           <button onClick={() => { setStep('pick'); setError(null) }} className="flex items-center gap-1 text-sm text-gray-400 hover:text-gray-600 mb-6">
             <ChevronLeft className="w-4 h-4" /> Back
           </button>
 
-          <h2 className="text-2xl font-bold text-gray-900 mb-1">Your details</h2>
+          <h2 className="font-display text-3xl font-bold text-fest-ink mb-1">Your details</h2>
 
           {/* Selected slot summary */}
-          <div className="flex items-center gap-2 mt-3 mb-8 bg-orange-50 border border-orange-200 rounded-2xl px-4 py-3">
-            <CalendarDays className="w-4 h-4 shrink-0" style={{ color: '#F15A24' }} />
+          <div className="flex items-center gap-2 mt-3 mb-8 bg-fest-marigoldsoft/40 border border-fest-line rounded-2xl px-4 py-3">
+            <CalendarDays className="w-4 h-4 shrink-0" style={{ color: '#C81E5B' }} />
             <span className="text-sm font-medium text-gray-700">
               {fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric' })} · {fmtSlot(selectedSlot!)}
             </span>
@@ -297,7 +298,7 @@ export default function BookingForm({
 
           {/* Payment QR */}
           {business.payment_qr && (
-            <div className="border border-orange-200 bg-orange-50 rounded-2xl p-4 mb-6">
+            <div className="border border-fest-line bg-fest-marigoldsoft/40 rounded-2xl p-4 mb-6">
               <p className="text-sm font-semibold text-gray-800 mb-3">Pre-pay your booking fee</p>
               <img src={business.payment_qr} alt="Payment QR" className="w-44 h-44 object-contain mx-auto rounded-xl bg-white p-2 mb-3" />
               <p className="text-xs text-gray-500 text-center mb-4">Scan the QR code to pay your booking fee in advance</p>
@@ -307,14 +308,14 @@ export default function BookingForm({
                 </label>
                 {screenshotPreview ? (
                   <div className="flex items-center gap-3 mt-1">
-                    <img src={screenshotPreview} alt="Payment proof" className="w-16 h-16 object-cover rounded-xl border border-orange-200" />
+                    <img src={screenshotPreview} alt="Payment proof" className="w-16 h-16 object-cover rounded-xl border border-fest-line" />
                     <div>
                       <p className="text-xs text-green-600 font-medium mb-1">✓ Screenshot added</p>
                       <button type="button" onClick={clearScreenshot} className="text-xs text-gray-400 hover:text-red-500">Remove</button>
                     </div>
                   </div>
                 ) : (
-                  <label className="flex items-center justify-center gap-2 cursor-pointer border-2 border-dashed border-orange-200 rounded-2xl px-4 py-3 hover:bg-orange-50/50 transition-colors mt-1">
+                  <label className="flex items-center justify-center gap-2 cursor-pointer border-2 border-dashed border-fest-line rounded-2xl px-4 py-3 hover:bg-fest-marigoldsoft/40 transition-colors mt-1">
                     <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleScreenshotSelect} className="hidden" />
                     <Upload className="w-4 h-4 text-gray-400" />
                     <span className="text-sm text-gray-500">Tap to add screenshot</span>
@@ -341,10 +342,10 @@ export default function BookingForm({
                         onClick={() => setSelectedServices(prev =>
                           prev.includes(svc) ? prev.filter(s => s !== svc) : [...prev, svc]
                         )}
-                        className="px-4 py-2 rounded-2xl text-sm font-medium border-2 transition-all"
+                        className="px-4 py-2 rounded-full text-sm font-medium border-2 transition-all"
                         style={active
-                          ? { backgroundColor: '#F15A24', borderColor: '#F15A24', color: '#fff' }
-                          : { backgroundColor: '#fff', borderColor: '#e5e7eb', color: '#374151' }
+                          ? { backgroundColor: '#C81E5B', borderColor: '#C81E5B', color: '#fff' }
+                          : { backgroundColor: '#fff', borderColor: '#F1E0C2', color: '#2B1626' }
                         }
                       >
                         {svc}
@@ -364,7 +365,7 @@ export default function BookingForm({
                 value={name}
                 onChange={e => { setName(e.target.value); setError(null) }}
                 placeholder={label}
-                className="w-full h-12 px-4 rounded-2xl border-2 border-gray-200 focus:border-[#F15A24] outline-none text-sm transition-colors"
+                className="w-full h-12 px-4 rounded-full border-2 border-fest-line bg-white focus:border-fest-rani outline-none text-sm transition-colors"
                 autoFocus
               />
             </div>
@@ -377,7 +378,7 @@ export default function BookingForm({
                 value={phone}
                 onChange={e => { setPhone(e.target.value); setError(null) }}
                 placeholder="98765 43210"
-                className="w-full h-12 px-4 rounded-2xl border-2 border-gray-200 focus:border-[#F15A24] outline-none text-sm transition-colors"
+                className="w-full h-12 px-4 rounded-full border-2 border-fest-line bg-white focus:border-fest-rani outline-none text-sm transition-colors"
               />
               <p className="text-xs text-gray-400">To send you booking updates on WhatsApp</p>
             </div>
@@ -390,8 +391,8 @@ export default function BookingForm({
           <button
             onClick={handleBook}
             disabled={pending}
-            className="w-full h-12 rounded-2xl text-white font-semibold text-base transition-all disabled:opacity-50"
-            style={{ backgroundColor: '#F15A24' }}
+            className="w-full h-12 rounded-full text-white font-bold text-base transition-all disabled:opacity-50"
+            style={{ backgroundColor: '#C81E5B' }}
           >
             {pending ? 'Booking…' : 'Confirm Booking →'}
           </button>
@@ -402,28 +403,36 @@ export default function BookingForm({
 
   // ── STEP: PICK ─────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-rose-50">
+    <div className="min-h-screen bg-fest-cream text-fest-ink">
       <div className="max-w-lg mx-auto px-4 py-10">
 
         {/* Business header */}
-        <div className="text-center mb-8">
-          {business.photo ? (
-            <img src={business.photo} alt={business.name} className="w-24 h-24 rounded-full object-cover mx-auto mb-3 shadow-md border-2 border-white" />
-          ) : (
-            <div className="text-5xl mb-3">{TYPE_EMOJI[business.type] ?? '🏢'}</div>
-          )}
-          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">{business.name}</h1>
-          {business.address && (
-            <p className="flex items-center justify-center gap-1 text-gray-500 text-sm mt-1">
-              <MapPin className="w-3.5 h-3.5 shrink-0" />{business.address}
-            </p>
-          )}
-          {business.price_per_slot != null && (
-            <span className="inline-block mt-2 text-xs font-semibold px-3 py-1 rounded-full bg-orange-100 text-[#F15A24]">
-              ₹{business.price_per_slot} per slot
-            </span>
-          )}
-          <p className="text-gray-400 mt-2 text-sm">Pick a date and time below</p>
+        <div className="relative overflow-hidden rounded-[2rem] bg-fest-plumdeep px-6 pt-16 pb-7 mb-5 text-center text-white shadow-lg">
+          <Toran />
+          <div
+            className="pointer-events-none absolute -bottom-24 left-1/2 h-48 w-[32rem] -translate-x-1/2 rounded-full opacity-30 blur-3xl"
+            style={{ background: 'radial-gradient(closest-side, #FFB41F, #C81E5B 60%, transparent)' }}
+            aria-hidden="true"
+          />
+          <div className="relative">
+            {business.photo ? (
+              <img src={business.photo} alt={business.name} className="w-24 h-24 rounded-full object-cover mx-auto mb-3 shadow-md ring-4 ring-fest-marigold" />
+            ) : (
+              <div className="w-20 h-20 rounded-full bg-white/10 ring-4 ring-fest-marigold flex items-center justify-center text-4xl mx-auto mb-3">{TYPE_EMOJI[business.type] ?? '🏢'}</div>
+            )}
+            <h1 className="font-display text-4xl font-bold leading-tight">{business.name}</h1>
+            {business.address && (
+              <p className="flex items-center justify-center gap-1 text-white/70 text-sm mt-1">
+                <MapPin className="w-3.5 h-3.5 shrink-0" />{business.address}
+              </p>
+            )}
+            {business.price_per_slot != null && (
+              <span className="inline-block mt-3 text-xs font-bold px-3 py-1 rounded-full bg-fest-marigold text-fest-plumdeep">
+                ₹{business.price_per_slot} per slot
+              </span>
+            )}
+            <p className="text-white/60 mt-3 text-sm">Pick a date and time below</p>
+          </div>
         </div>
 
         {/* Gallery */}
@@ -443,7 +452,7 @@ export default function BookingForm({
         )}
 
         {/* Date strip */}
-        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-4 mb-4">
+        <div className="bg-white rounded-3xl shadow-sm border border-fest-line p-4 mb-4">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-semibold text-gray-600">
               {fmtDate(stripStart, { month: 'long', year: 'numeric' })}
@@ -452,13 +461,13 @@ export default function BookingForm({
               <button
                 onClick={() => setWeekOffset(w => Math.max(0, w - 1))}
                 disabled={weekOffset === 0}
-                className="p-1.5 rounded-xl hover:bg-gray-100 disabled:opacity-30 transition-colors"
+                className="p-1.5 rounded-xl hover:bg-fest-cream disabled:opacity-30 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4 text-gray-600" />
               </button>
               <button
                 onClick={() => setWeekOffset(w => w + 1)}
-                className="p-1.5 rounded-xl hover:bg-gray-100 transition-colors"
+                className="p-1.5 rounded-xl hover:bg-fest-cream transition-colors"
               >
                 <ChevronRight className="w-4 h-4 text-gray-600" />
               </button>
@@ -481,18 +490,18 @@ export default function BookingForm({
                       ? 'text-white shadow-md scale-105'
                       : closed
                       ? 'text-gray-300 cursor-not-allowed'
-                      : 'text-gray-700 hover:bg-orange-50'
+                      : 'text-gray-700 hover:bg-fest-marigoldsoft/50'
                   }`}
-                  style={selected ? { backgroundColor: '#F15A24' } : undefined}
+                  style={selected ? { backgroundColor: '#C81E5B' } : undefined}
                 >
                   <span className="text-xs font-medium uppercase tracking-wide">
                     {dow.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2)}
                   </span>
-                  <span className={`text-lg font-bold leading-tight mt-0.5 ${isToday && !selected ? 'text-[#F15A24]' : ''}`}>
+                  <span className={`text-lg font-bold leading-tight mt-0.5 ${isToday && !selected ? 'text-fest-rani' : ''}`}>
                     {dow.getDate()}
                   </span>
                   {isToday && !selected && (
-                    <span className="w-1 h-1 rounded-full mt-0.5" style={{ backgroundColor: '#F15A24' }} />
+                    <span className="w-1 h-1 rounded-full mt-0.5" style={{ backgroundColor: '#C81E5B' }} />
                   )}
                 </button>
               )
@@ -501,7 +510,7 @@ export default function BookingForm({
         </div>
 
         {/* Slots */}
-        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-4 mb-6">
+        <div className="bg-white rounded-3xl shadow-sm border border-fest-line p-4 mb-6">
           <div className="flex items-center gap-2 mb-4">
             <Clock className="w-4 h-4 text-gray-400" />
             <span className="text-sm font-semibold text-gray-600">
@@ -516,7 +525,7 @@ export default function BookingForm({
           ) : loadingSlots ? (
             <div className="grid grid-cols-3 gap-2">
               {Array.from({ length: 9 }).map((_, i) => (
-                <div key={i} className="h-11 rounded-2xl bg-gray-100 animate-pulse" />
+                <div key={i} className="h-11 rounded-full bg-fest-cream animate-pulse" />
               ))}
             </div>
           ) : slots.length === 0 ? (
@@ -525,7 +534,7 @@ export default function BookingForm({
             <div className="space-y-5">
               {groupSlots(slots).map(group => (
                 <div key={group.key}>
-                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                  <p className="text-xs font-bold text-fest-plum/70 uppercase tracking-wider mb-2">
                     {group.emoji} {group.label}
                   </p>
                   <div className="grid grid-cols-3 gap-2">
@@ -538,14 +547,14 @@ export default function BookingForm({
                           key={slot}
                           onClick={() => !full && handleSlotSelect(slot)}
                           disabled={full}
-                          className={`h-11 rounded-2xl text-sm font-semibold transition-all ${
+                          className={`h-11 rounded-full text-sm font-semibold transition-all ${
                             chosen
                               ? 'text-white shadow-md scale-[1.03]'
                               : full
-                              ? 'bg-gray-100 text-gray-300 cursor-not-allowed'
-                              : 'bg-white border-2 border-orange-200 text-gray-700 hover:border-[#F15A24] hover:bg-orange-50'
+                              ? 'bg-fest-cream text-gray-300 cursor-not-allowed'
+                              : 'bg-white border-2 border-fest-line text-gray-700 hover:border-fest-rani hover:bg-fest-marigoldsoft/50'
                           }`}
-                          style={chosen ? { backgroundColor: '#F15A24' } : undefined}
+                          style={chosen ? { backgroundColor: '#C81E5B' } : undefined}
                         >
                           {fmtSlot(slot)}
                         </button>
@@ -565,8 +574,8 @@ export default function BookingForm({
         <button
           onClick={handleContinueToDetails}
           disabled={!selectedSlot || isClosed(date)}
-          className="w-full h-14 rounded-2xl text-white font-bold text-base shadow-lg transition-all disabled:opacity-40 disabled:shadow-none disabled:scale-100 hover:scale-[1.01] active:scale-[0.99]"
-          style={{ backgroundColor: '#F15A24' }}
+          className="w-full h-14 rounded-full text-white font-bold text-base shadow-lg transition-all disabled:opacity-40 disabled:shadow-none disabled:scale-100 hover:scale-[1.01] active:scale-[0.99]"
+          style={{ backgroundColor: '#C81E5B' }}
         >
           {selectedSlot ? `Book ${fmtSlot(selectedSlot)} →` : 'Select a time to continue'}
         </button>
