@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react'
 import FeaturesCard from './features-card'
 import type { ModuleKey } from '@/lib/modules'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { getSettings, getStaff, updateBusiness, uploadBusinessImage, deleteGalleryPhoto, type StaffMember } from '@/app/actions/settings'
+import { compressImage } from '@/lib/image'
 import { saveAppointmentConfig } from '@/app/actions/appointments'
 import { inviteStaff, removeUser } from '@/app/actions/staff'
 import { Button } from '@/components/ui/button'
@@ -18,11 +19,11 @@ import { DAY_NAMES } from '@/types'
 import type { BusinessTypeRecord } from '@/types'
 import { CheckCircle, Trash2, UserPlus, Upload, X } from 'lucide-react'
 
-interface StaffMember {
-  id: string
-  user_id: string
-  email: string
-  created_at: string
+/** Shrinks a photo in the browser and wraps it for upload */
+async function imageForm(file: File) {
+  const form = new FormData()
+  form.set('file', new File([await compressImage(file)], 'image.jpg', { type: 'image/jpeg' }))
+  return form
 }
 
 export default function SettingsPage() {
@@ -71,16 +72,12 @@ export default function SettingsPage() {
   const [inviteError, setInviteError] = useState<string | null>(null)
   const [inviteSent, setInviteSent] = useState(false)
 
+  const [loadError, setLoadError] = useState<string | null>(null)
   const router = useRouter()
 
-  async function loadStaff(businessId: string) {
-    const supabase = createClient()
-    const { data, error } = await supabase
-      .from('business_users')
-      .select('id, user_id, email, created_at')
-      .eq('business_id', businessId)
-      .order('created_at')
-    if (error) {
+  async function loadStaff() {
+    const data = await getStaff()
+    if (!data) {
       setStaffError('Could not load staff members. Please refresh the page.')
       return
     }
@@ -89,41 +86,25 @@ export default function SettingsPage() {
   }
 
   useEffect(() => {
-    const supabase = createClient()
-    async function load() {
-      const { data: types } = await supabase.from('business_types').select('*').order('label')
-      if (types) setBusinessTypes(types)
-
-      const { data: biz } = await supabase.from('businesses').select('*').single()
-      if (!biz) return
+    getSettings().then(res => {
+      if (!res) { setLoadError('Your business could not be loaded. Please refresh the page.'); return }
+      const { business: biz, businessTypes: types, gallery, config: cfg, staff } = res
+      setBusinessTypes(types)
       setBusinessId(biz.id)
       setOwnerUserId(biz.user_id)
-      const { data: { user } } = await supabase.auth.getUser()
-      setCurrentUserId(user?.id ?? null)
+      setCurrentUserId(res.currentUserId)
       setBusinessName(biz.name)
       setBusinessType(biz.type)
       setBusinessPhone(biz.phone ?? '')
       setInactiveThresholdDays(String(biz.inactive_threshold_days))
       setBusinessSlug(biz.slug ?? '')
       setAddress(biz.address ?? '')
-      setMapsUrl((biz as any).maps_url ?? '')
+      setMapsUrl(biz.maps_url ?? '')
       setPhotoUrl(biz.photo ?? '')
       setPricePerSlot(biz.price_per_slot != null ? String(biz.price_per_slot) : '')
-      setServicesOffered((biz as any).services_offered ?? '')
-      setPaymentQrUrl((biz as any).payment_qr ?? '')
-
-      const { data: gallery } = await supabase
-        .from('business_gallery')
-        .select('id, url')
-        .eq('business_id', biz.id)
-        .order('created_at')
-      setGalleryPhotos(gallery ?? [])
-
-      const { data: cfg } = await supabase
-        .from('appointment_config')
-        .select('*')
-        .eq('business_id', biz.id)
-        .single()
+      setServicesOffered(biz.services_offered ?? '')
+      setPaymentQrUrl(biz.payment_qr ?? '')
+      setGalleryPhotos(gallery)
       if (cfg) {
         setSlotDuration(String(cfg.slot_duration))
         setMaxPerSlot(String(cfg.max_per_slot))
@@ -131,10 +112,9 @@ export default function SettingsPage() {
         setEndTime(cfg.end_time.slice(0, 5))
         setOpenDays(cfg.open_days)
       }
-
-      await loadStaff(biz.id)
-    }
-    load()
+      if (staff) setStaffList(staff)
+      else setStaffError('Could not load staff members. Please refresh the page.')
+    }).catch(() => setLoadError('Your business could not be loaded. Please refresh the page.'))
   }, [])
 
   function toggleDay(day: number) {
@@ -145,67 +125,50 @@ export default function SettingsPage() {
 
   async function handleGalleryUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
     setGalleryUploading(true)
-    const supabase = createClient()
-    const { data: biz } = await supabase.from('businesses').select('id').single()
-    if (biz) {
-      const ext = file.name.split('.').pop() ?? 'jpg'
-      const path = `${biz.id}/gallery/${Date.now()}.${ext}`
-      const { error } = await supabase.storage.from('business-photos').upload(path, file)
-      if (!error) {
-        const { data: urlData } = supabase.storage.from('business-photos').getPublicUrl(path)
-        const { data: row } = await supabase
-          .from('business_gallery')
-          .insert({ business_id: biz.id, url: urlData.publicUrl })
-          .select('id')
-          .single()
-        if (row) setGalleryPhotos(prev => [...prev, { id: row.id, url: urlData.publicUrl }])
-      }
+    setProfileError(null)
+    try {
+      const res = await uploadBusinessImage('gallery', await imageForm(file))
+      if (!res.ok) setProfileError(res.error)
+      else if (res.data?.id) setGalleryPhotos(prev => [...prev, { id: res.data!.id!, url: res.data!.url }])
+    } catch {
+      setProfileError('The photo could not be uploaded. Please try again.')
     }
     setGalleryUploading(false)
-    e.target.value = ''
   }
 
   async function handleGalleryDelete(photoId: string) {
-    const supabase = createClient()
-    await supabase.from('business_gallery').delete().eq('id', photoId)
+    const res = await deleteGalleryPhoto(photoId)
+    if (!res.ok) { setProfileError(res.error); return }
     setGalleryPhotos(prev => prev.filter(p => p.id !== photoId))
   }
 
-  async function handleQrUpload(e: React.ChangeEvent<HTMLInputElement>) {
+  // The new photo or QR is kept once the profile is saved
+  async function uploadOne(kind: 'photo' | 'qr', e: React.ChangeEvent<HTMLInputElement>, done: (url: string) => void) {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
-    setQrUploading(true)
-    const supabase = createClient()
-    const { data: biz } = await supabase.from('businesses').select('id').single()
-    if (biz) {
-      const ext = file.name.split('.').pop() ?? 'jpg'
-      const path = `${biz.id}/payment-qr.${ext}`
-      const { error } = await supabase.storage.from('business-photos').upload(path, file, { upsert: true })
-      if (!error) {
-        const { data: urlData } = supabase.storage.from('business-photos').getPublicUrl(path)
-        setPaymentQrUrl(urlData.publicUrl)
-      }
+    setProfileError(null)
+    try {
+      const res = await uploadBusinessImage(kind, await imageForm(file))
+      if (!res.ok) setProfileError(res.error)
+      else if (res.data) done(res.data.url)
+    } catch {
+      setProfileError('The image could not be uploaded. Please try again.')
     }
+  }
+
+  async function handleQrUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    setQrUploading(true)
+    await uploadOne('qr', e, setPaymentQrUrl)
     setQrUploading(false)
   }
 
   async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
     setPhotoUploading(true)
-    const supabase = createClient()
-    const { data: biz } = await supabase.from('businesses').select('id').single()
-    if (biz) {
-      const ext = file.name.split('.').pop() ?? 'jpg'
-      const path = `${biz.id}/photo.${ext}`
-      const { error } = await supabase.storage.from('business-photos').upload(path, file, { upsert: true })
-      if (!error) {
-        const { data: urlData } = supabase.storage.from('business-photos').getPublicUrl(path)
-        setPhotoUrl(urlData.publicUrl)
-      }
-    }
+    await uploadOne('photo', e, setPhotoUrl)
     setPhotoUploading(false)
   }
 
@@ -223,12 +186,9 @@ export default function SettingsPage() {
     setProfilePending(true)
     setProfileError(null)
     setProfileSaved(false)
-    const supabase = createClient()
     const selectedType = businessTypes.find(t => t.id === businessType)
     const parsedPrice = pricePerSlot.trim() ? parseFloat(pricePerSlot) : null
-    const { data: updated, error } = await supabase
-      .from('businesses')
-      .update({
+    const res = await updateBusiness({
         name: businessName.trim(),
         type: businessType,
         // Leave the label alone if the list of types did not load
@@ -241,13 +201,9 @@ export default function SettingsPage() {
         price_per_slot: parsedPrice != null && !isNaN(parsedPrice) ? parsedPrice : null,
         services_offered: servicesOffered.trim() || null,
         payment_qr: paymentQrUrl || null,
-      })
-      .eq('id', businessId)
-      .select('id')
-    if (error) {
-      setProfileError(error.message)
-    } else if (!updated.length) {
-      setProfileError('Nothing was saved. You may no longer have access to this business.')
+    }).catch(() => ({ ok: false as const, error: 'Could not save. Please try again.' }))
+    if (!res.ok) {
+      setProfileError(res.error)
     } else {
       setProfileSaved(true)
       setTimeout(() => setProfileSaved(false), 3000)
@@ -266,9 +222,7 @@ export default function SettingsPage() {
       setInviteSent(true)
       setInviteEmail('')
       setTimeout(() => setInviteSent(false), 4000)
-      const supabase = createClient()
-      const { data: biz } = await supabase.from('businesses').select('id').single()
-      if (biz) await loadStaff(biz.id)
+      await loadStaff()
     } catch (err) {
       setInviteError(err instanceof Error ? err.message : 'Something went wrong')
     } finally {
@@ -313,11 +267,12 @@ export default function SettingsPage() {
   const suggestedThreshold = businessTypes.find(t => t.id === businessType)?.inactive_threshold_days
 
   return (
-    <div className="p-6 max-w-2xl space-y-6">
+    <div className="p-4 sm:p-6 max-w-2xl space-y-6">
       <div className="mb-2">
         <h1 className="font-heading text-3xl font-bold tracking-tight text-fest-ink">Settings</h1>
         <p className="text-sm text-gray-500 mt-1">Manage your business profile and appointment configuration</p>
       </div>
+      {loadError && <p className="text-sm text-red-600 bg-red-50 px-4 py-2 rounded-xl">{loadError}</p>}
 
       <FeaturesCard
         onModulesChange={setModules}

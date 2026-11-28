@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import { actingBusiness } from '@/lib/acting-business'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
@@ -12,9 +13,7 @@ function adminClient() {
 }
 
 export async function inviteStaff(email: string) {
-  const supabase = await createClient()
-
-  const { data: business } = await supabase.from('businesses').select('id').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) throw new Error('No business found')
 
   const admin = adminClient()
@@ -53,12 +52,10 @@ export async function inviteStaff(email: string) {
 // Returns errors instead of throwing: Next.js hides thrown messages in production.
 // The same rules are enforced by RLS, since members can also reach the table directly.
 export async function removeUser(businessUserId: string): Promise<{ ok: boolean; error?: string }> {
-  const supabase = await createClient()
-
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await (await createClient()).auth.getUser()
   if (!user) return { ok: false, error: 'Please sign in again.' }
 
-  const { data: business } = await supabase.from('businesses').select('id, user_id').single()
+  const { supabase, business } = await actingBusiness()
   if (!business) return { ok: false, error: 'No business found' }
 
   const { data: member } = await supabase

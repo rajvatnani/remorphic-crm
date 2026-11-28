@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { getSettings, updateBusiness } from '@/app/actions/settings'
 import { MODULES, enabledModules, type ModuleKey } from '@/lib/modules'
 import { canSendEmail } from '@/app/actions/orders'
 import ShopSettings from './shop-settings'
@@ -44,8 +44,10 @@ export default function FeaturesCard({
   const [pending, startTransition] = useTransition()
 
   useEffect(() => {
-    createClient().from('businesses').select('*').single().then(({ data }) => {
-      if (!data) return
+    getSettings().then(res => {
+      if (!res) { setError('Your business could not be loaded. Please refresh the page.'); return }
+      const data = res.business
+      setLoginEmail(res.loginEmail)
       setBusinessId(data.id)
       setOn(enabledModules(data))
       setShopOn(data.shop_enabled === true)
@@ -57,7 +59,6 @@ export default function FeaturesCard({
       if (data.default_low_stock != null) setDefaultLow(String(data.default_low_stock))
       setAiText(data.ai_instructions ?? '')
     })
-    createClient().auth.getUser().then(({ data }) => setLoginEmail(data.user?.email ?? ''))
     canSendEmail().then(setEmailReady)
   }, [])
 
@@ -67,7 +68,8 @@ export default function FeaturesCard({
     setOn({ ...on, [key]: value })
     setError(null)
     startTransition(async () => {
-      const { error } = await createClient().from('businesses').update({ [column]: value }).eq('id', businessId)
+      const res = await updateBusiness({ [column]: value })
+      const error = res.ok ? null : { message: res.error }
       if (error) {
         setOn(before)
         setError(error.message.includes('column')
@@ -84,7 +86,8 @@ export default function FeaturesCard({
     setShopOn(value)
     setError(null)
     startTransition(async () => {
-      const { error } = await createClient().from('businesses').update({ shop_enabled: value }).eq('id', businessId)
+      const res = await updateBusiness({ shop_enabled: value })
+      const error = res.ok ? null : { message: res.error }
       if (error) {
         setShopOn(!value)
         setError(error.message.includes('column')
@@ -100,10 +103,8 @@ export default function FeaturesCard({
     setError(null)
     setInvoiceSaved(false)
     startTransition(async () => {
-      const { error } = await createClient()
-        .from('businesses')
-        .update({ gstin: gstin.trim().toUpperCase() || null, invoice_note: invoiceNote.trim() || null })
-        .eq('id', businessId)
+      const res = await updateBusiness({ gstin: gstin.trim().toUpperCase() || null, invoice_note: invoiceNote.trim() || null })
+      const error = res.ok ? null : { message: res.error }
       if (error) {
         setError(error.message.includes('column')
           ? 'Invoice details cannot be saved until the database update for invoices has been run.'
@@ -124,10 +125,8 @@ export default function FeaturesCard({
     setError(null)
     setItemSaved(false)
     startTransition(async () => {
-      const { error } = await createClient()
-        .from('businesses')
-        .update({ item_code_prefix: prefix, default_low_stock: low })
-        .eq('id', businessId)
+      const res = await updateBusiness({ item_code_prefix: prefix, default_low_stock: low })
+      const error = res.ok ? null : { message: res.error }
       if (error) {
         setError(error.message.includes('column')
           ? 'Item settings cannot be saved until the database update for item details has been run.'
@@ -146,10 +145,8 @@ export default function FeaturesCard({
     setError(null)
     setAiSaved(false)
     startTransition(async () => {
-      const { error } = await createClient()
-        .from('businesses')
-        .update({ ai_instructions: aiText.trim().slice(0, 2000) || null })
-        .eq('id', businessId)
+      const res = await updateBusiness({ ai_instructions: aiText.trim().slice(0, 2000) || null })
+      const error = res.ok ? null : { message: res.error }
       if (error) {
         setError(error.message.includes('column')
           ? 'AI instructions cannot be saved until the database update for them has been run.'
@@ -168,7 +165,8 @@ export default function FeaturesCard({
     setError(null)
     setAlertSaved(false)
     startTransition(async () => {
-      const { error } = await createClient().from('businesses').update({ order_alert_email: value || null }).eq('id', businessId)
+      const res = await updateBusiness({ order_alert_email: value || null })
+      const error = res.ok ? null : { message: res.error }
       if (error) {
         setError(error.message.includes('column')
           ? 'Order emails cannot be saved until the database update for them has been run.'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { getCampaignCustomers } from '@/app/actions/page-data'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import {
@@ -129,16 +129,11 @@ export default function CampaignsPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const supabase = createClient()
     async function load() {
-      const { data: biz } = await supabase.from('businesses').select('*').single()
-      if (!biz) return
-      setBusiness(biz)
-
-      const { data: customers } = await supabase
-        .from('customers')
-        .select('id, name, phone, visits(visited_at)')
-        .eq('business_id', biz.id)
+      const res = await getCampaignCustomers()
+      if (!res) return
+      setBusiness(res.business)
+      const customers = res.customers
 
       const today = new Date()
       today.setHours(0, 0, 0, 0)
