@@ -1,13 +1,12 @@
 'use client'
 
 import { useEffect, useState, Suspense } from 'react'
-import Image from 'next/image'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import AuthShell from '@/components/auth-shell'
 
 function AcceptInviteForm() {
   const searchParams = useSearchParams()
@@ -75,23 +74,14 @@ function AcceptInviteForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <Card className="w-full max-w-md shadow-sm">
-        <CardHeader className="text-center pb-4">
-          <div className="flex justify-center mb-4">
-            <Image src="/remorphic-logo.png" alt="Remorphic" width={646} height={140} className="h-10 w-auto" />
-          </div>
-          <CardTitle className="text-2xl font-semibold">You&apos;re invited!</CardTitle>
-          <CardDescription>Set a password to access Remorphic CRM</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <AuthShell title="You're invited!" subtitle="Set a password to open Custozo">
           {step === 'verifying' && (
             <p className="text-center text-gray-500 text-sm py-4">Verifying your invite…</p>
           )}
 
           {step === 'error' && (
             <div className="text-center">
-              <p className="text-red-600 text-sm bg-red-50 px-3 py-2 rounded-md">{error}</p>
+              <p className="text-red-600 text-sm bg-red-50 px-3 py-2 rounded-xl">{error}</p>
               <p className="text-gray-500 text-sm mt-3">Ask your manager to send a new invite.</p>
             </div>
           )}
@@ -101,6 +91,7 @@ function AcceptInviteForm() {
               <div className="space-y-2">
                 <Label htmlFor="password">New Password</Label>
                 <Input
+                  className="h-11"
                   id="password"
                   type="password"
                   value={password}
@@ -113,6 +104,7 @@ function AcceptInviteForm() {
               <div className="space-y-2">
                 <Label htmlFor="confirm">Confirm Password</Label>
                 <Input
+                  className="h-11"
                   id="confirm"
                   type="password"
                   value={confirm}
@@ -122,29 +114,26 @@ function AcceptInviteForm() {
                 />
               </div>
               {error && (
-                <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-md">{error}</p>
+                <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-xl">{error}</p>
               )}
               <Button
                 type="submit"
-                className="w-full text-white"
-                style={{ backgroundColor: '#F15A24' }}
+                className="w-full h-11 text-base"
                 disabled={loading}
               >
                 {loading ? 'Setting up…' : 'Set Password & Enter'}
               </Button>
             </form>
           )}
-        </CardContent>
-      </Card>
-    </div>
+    </AuthShell>
   )
 }
 
 export default function AcceptInvitePage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-400">Loading…</p>
+      <div className="min-h-screen flex items-center justify-center bg-fest-plumdeep">
+        <p className="text-white/60">Loading…</p>
       </div>
     }>
       <AcceptInviteForm />
