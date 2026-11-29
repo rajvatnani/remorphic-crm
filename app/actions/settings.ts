@@ -41,8 +41,7 @@ export async function getSettings() {
   const { supabase, business, isAdminViewing } = await actingBusiness()
   if (!business) return null
   const { data: { user } } = await (await createClient()).auth.getUser()
-  const [types, gallery, config, staff] = await Promise.all([
-    supabase.from('business_types').select('*').order('label'),
+  const [gallery, config, staff] = await Promise.all([
     supabase.from('business_gallery').select('id, url').eq('business_id', business.id).order('created_at'),
     supabase.from('appointment_config').select('*').eq('business_id', business.id).maybeSingle(),
     staffOf(business.id),
@@ -52,7 +51,6 @@ export async function getSettings() {
     isAdminViewing,
     currentUserId: user?.id ?? null,
     loginEmail: user?.email ?? '',
-    businessTypes: types.data ?? [],
     gallery: (gallery.data ?? []) as { id: string; url: string }[],
     config: config.data,
     staff,

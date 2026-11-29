@@ -40,11 +40,9 @@ function fmtDate(dateStr: string, opts: Intl.DateTimeFormatOptions) {
   return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', opts)
 }
 
-const TYPE_EMOJI: Record<string, string> = {
-  clinic: '🏥',
-  salon: '✂️',
-  gym: '💪',
-  other: '🏢',
+/** First letter of the business name, shown when there is no photo */
+function initialOf(name: string) {
+  return (name.trim()[0] ?? 'B').toUpperCase()
 }
 
 const SLOT_GROUPS = [
@@ -75,7 +73,6 @@ interface Config {
 interface Business {
   id: string
   name: string
-  type: string
   slug: string
   customer_label: string | null
   address: string | null
@@ -164,7 +161,7 @@ export default function BookingForm({
           {business.photo ? (
             <img src={business.photo} alt={business.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-4 shadow-md" />
           ) : (
-            <div className="text-5xl mb-4">{TYPE_EMOJI[business.type] ?? '🏢'}</div>
+            <div className="w-20 h-20 rounded-full bg-fest-plumdeep text-fest-marigold ring-4 ring-fest-marigold flex items-center justify-center font-display text-4xl font-bold mx-auto mb-4">{initialOf(business.name)}</div>
           )}
           <h1 className="font-display text-3xl font-bold text-fest-ink mb-1">{business.name}</h1>
           {business.address && (
@@ -418,7 +415,7 @@ export default function BookingForm({
             {business.photo ? (
               <img src={business.photo} alt={business.name} className="w-24 h-24 rounded-full object-cover mx-auto mb-3 shadow-md ring-4 ring-fest-marigold" />
             ) : (
-              <div className="w-20 h-20 rounded-full bg-white/10 ring-4 ring-fest-marigold flex items-center justify-center text-4xl mx-auto mb-3">{TYPE_EMOJI[business.type] ?? '🏢'}</div>
+              <div className="w-20 h-20 rounded-full bg-white/10 ring-4 ring-fest-marigold flex items-center justify-center font-display text-4xl font-bold text-fest-marigold mx-auto mb-3">{initialOf(business.name)}</div>
             )}
             <h1 className="font-display text-4xl font-bold leading-tight">{business.name}</h1>
             {business.address && (

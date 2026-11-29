@@ -43,7 +43,7 @@ export async function describeItemFromPhoto(
   const supabase = await createClient()
   const { data: business } = await supabase
     .from('businesses')
-    .select('id, name, type, ai_instructions')
+    .select('id, name, ai_instructions')
     .single()
   if (!business) return { ok: false, error: 'No business found.' }
   if (!photoUrl.includes(`/business-photos/${business.id}/`)) return { ok: false, error: 'Add a photo first.' }
@@ -70,7 +70,7 @@ export async function describeItemFromPhoto(
 
   const categoryNames = (categories ?? []).map(c => c.name)
   const system = [
-    `You write product listings for ${business.name}, a small Indian business (type: ${business.type}).`,
+    `You write listings for ${business.name}, a small Indian business. Work out what it is from the photo and from the owner's instructions, if any.`,
     'Look at the photo and describe only what you can see or reasonably infer. Never invent prices, brands, weights or certifications.',
     'Write in plain, warm English for shoppers on their phones, unless the instructions below ask for another style or language.',
     categoryNames.length

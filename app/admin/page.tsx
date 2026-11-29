@@ -2,8 +2,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import { checkIsAdmin, enterBusinessAsAdmin } from '@/app/actions/admin'
 
-const TYPE_EMOJI: Record<string, string> = {
-  clinic: '🏥', salon: '✂️', gym: '💪', other: '🏢',
+/** First letter of the business name */
+function initialOf(name: string) {
+  return (name.trim()[0] ?? 'B').toUpperCase()
 }
 
 export default async function AdminHomePage() {
@@ -14,7 +15,7 @@ export default async function AdminHomePage() {
 
   const { data: businesses } = await admin
     .from('businesses')
-    .select('id, name, type, phone, created_at, user_id, slug')
+    .select('id, name, phone, created_at, user_id, slug')
     .order('created_at', { ascending: false })
 
   const { data: { users } } = await admin.auth.admin.listUsers({ perPage: 1000 })
@@ -54,7 +55,7 @@ export default async function AdminHomePage() {
                 className="w-full text-left bg-white rounded-2xl border border-gray-200 p-5 hover:border-[#F15A24] hover:shadow-md transition-all group"
               >
                 <div className="flex items-start gap-3 mb-4">
-                  <span className="text-3xl">{TYPE_EMOJI[biz.type] ?? '🏢'}</span>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fest-plumdeep font-display text-xl font-bold text-fest-marigold">{initialOf(biz.name)}</span>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-gray-900 truncate group-hover:text-[#F15A24] transition-colors">
                       {biz.name}
