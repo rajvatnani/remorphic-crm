@@ -56,6 +56,8 @@ export default function ShopView({
   const [viewer, setViewer] = useState<{ item: ShopItem; index: number } | null>(null)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [justAdded, setJustAdded] = useState<string | null>(null)
+  // A catalogue (Items on, Orders off): browse and ask, no bag
+  const canOrder = business.can_order
   const linkedItem = initialItem ? items.find(i => i.code?.toLowerCase() === initialItem.toLowerCase()) : undefined
 
   const [name, setName] = useState('')
@@ -182,14 +184,25 @@ export default function ShopView({
           )}
           <span className="truncate font-display text-2xl font-semibold leading-none tracking-wide">{business.name}</span>
         </button>
-        <button
-          onClick={() => { setView('bag'); window.scrollTo(0, 0) }}
-          className="relative inline-flex items-center gap-2 rounded-full bg-store-ink px-4 py-2 text-sm font-semibold text-store-cream hover:bg-black"
-          aria-label={`Bag, ${count} items`}
-        >
-          <ShoppingBag className="h-4 w-4" /> Bag
-          {count > 0 && <span className="rounded-full bg-store-gold px-2 py-0.5 text-xs font-extrabold text-store-night">{count}</span>}
-        </button>
+        {canOrder ? (
+          <button
+            onClick={() => { setView('bag'); window.scrollTo(0, 0) }}
+            className="relative inline-flex items-center gap-2 rounded-full bg-store-ink px-4 py-2 text-sm font-semibold text-store-cream hover:bg-black"
+            aria-label={`Bag, ${count} items`}
+          >
+            <ShoppingBag className="h-4 w-4" /> Bag
+            {count > 0 && <span className="rounded-full bg-store-gold px-2 py-0.5 text-xs font-extrabold text-store-night">{count}</span>}
+          </button>
+        ) : chatLink ? (
+          <a
+            href={chatLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-store-ink px-4 py-2 text-sm font-semibold text-store-cream hover:bg-black"
+          >
+            Contact us
+          </a>
+        ) : null}
       </div>
     </header>
   )
@@ -211,7 +224,7 @@ export default function ShopView({
   )
 
   // ── bag + checkout ─────────────────────────────────────────────────────────
-  if (view === 'bag') {
+  if (view === 'bag' && canOrder) {
     return (
       <div className="flex min-h-screen flex-col bg-store-cream text-store-ink">
         {header}
@@ -336,7 +349,7 @@ export default function ShopView({
                 <p className="max-w-md text-base leading-relaxed text-store-cream/75 md:text-lg">{business.shop_description}</p>
               )}
               <div className="mt-2 flex flex-wrap gap-3">
-                <a href="#collection" className="inline-flex items-center rounded-full bg-store-gold px-6 py-3 font-semibold text-store-night hover:bg-[#d8b47c]">Shop the collection</a>
+                <a href="#collection" className="inline-flex items-center rounded-full bg-store-gold px-6 py-3 font-semibold text-store-night hover:bg-[#d8b47c]">{canOrder ? 'Shop the collection' : 'See the collection'}</a>
                 {chatLink && (
                   <a href={chatLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full border border-store-cream/30 px-6 py-3 font-semibold text-store-cream hover:bg-white/10">
                     Chat on WhatsApp
@@ -367,7 +380,7 @@ export default function ShopView({
         <section id="collection" className="mx-auto flex max-w-6xl scroll-mt-20 flex-col gap-6 px-4 py-10 sm:px-6">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.25em] text-store-golddark">Shop</p>
+              <p className="text-xs font-bold uppercase tracking-[0.25em] text-store-golddark">{canOrder ? 'Shop' : 'Browse'}</p>
               <h2 className="font-display text-4xl font-semibold md:text-5xl">The Collection</h2>
             </div>
             <p className="text-sm text-store-ink/60">{shown.length} {shown.length === 1 ? 'piece' : 'pieces'}</p>
@@ -482,7 +495,7 @@ export default function ShopView({
                       )}
 
                       <div className="mt-auto flex items-center gap-2 pt-2">
-                        {!soldOut && (
+                        {!soldOut && canOrder && (
                           <button
                             type="button"
                             onClick={() => addToBag(item)}
@@ -493,8 +506,16 @@ export default function ShopView({
                           </button>
                         )}
                         {ask && (
-                          <a href={ask} target="_blank" rel="noopener noreferrer" aria-label={`Ask about ${item.name} on WhatsApp`} className="flex h-10 items-center justify-center rounded-full border border-store-line px-4 text-sm font-semibold hover:bg-store-sand">
-                            Ask
+                          <a
+                            href={ask}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Ask about ${item.name} on WhatsApp`}
+                            className={canOrder
+                              ? 'flex h-10 items-center justify-center rounded-full border border-store-line px-4 text-sm font-semibold hover:bg-store-sand'
+                              : 'flex h-10 flex-1 items-center justify-center rounded-full bg-store-ink px-4 text-sm font-bold text-store-cream hover:bg-black sm:flex-none'}
+                          >
+                            {canOrder ? 'Ask' : 'Ask on WhatsApp'}
                           </a>
                         )}
                       </div>
@@ -509,7 +530,7 @@ export default function ShopView({
 
       {footer}
 
-      {count > 0 && (
+      {canOrder && count > 0 && (
         <button
           onClick={() => { setView('bag'); window.scrollTo(0, 0) }}
           className="fixed bottom-4 left-1/2 z-30 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between rounded-full bg-store-ink px-6 py-4 text-store-cream shadow-2xl hover:bg-black"

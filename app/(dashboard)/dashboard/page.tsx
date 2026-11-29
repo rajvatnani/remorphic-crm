@@ -126,7 +126,7 @@ export default async function DashboardPage() {
   const firstName = (business.owner_name ?? '').trim().split(/\s+/)[0] || business.name
 
   const shareLinks = [
-    ...(on.orders && business.shop_enabled ? [{ label: 'Shop', path: `/shop/${business.slug}` }] : []),
+    ...(on.items && business.shop_enabled ? [{ label: on.orders ? 'Shop' : 'Catalogue', path: `/shop/${business.slug}` }] : []),
     ...(on.appointments && business.slug ? [{ label: 'Online booking', path: `/book/${business.slug}` }] : []),
   ]
 

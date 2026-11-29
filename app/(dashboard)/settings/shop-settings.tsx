@@ -8,7 +8,7 @@ import { UPI_RE } from '@/lib/links'
 const input = 'w-full h-8 rounded-lg border border-input px-2.5 text-sm outline-none'
 
 /** What customers see and pay on the shop link. Saves on its own. */
-export default function ShopSettings({ businessId }: { businessId: string }) {
+export default function ShopSettings({ businessId, canOrder = true }: { businessId: string; canOrder?: boolean }) {
   const [loaded, setLoaded] = useState(false)
   const [description, setDescription] = useState('')
   const [upi, setUpi] = useState('')
@@ -66,6 +66,9 @@ export default function ShopSettings({ businessId }: { businessId: string }) {
         <span className="block text-xs text-gray-500">One-line description, under your name</span>
         <input value={description} onChange={e => { setDescription(e.target.value); setSaved(false) }} maxLength={120} placeholder="German silver gifts and pooja items" className={input} />
       </label>
+      {/* Payment and delivery only matter when people can order */}
+      {canOrder && (
+      <>
       <label className="block space-y-1">
         <span className="block text-xs text-gray-500">UPI ID, for a Pay by UPI button with the amount filled in</span>
         <input value={upi} onChange={e => { setUpi(e.target.value); setSaved(false) }} placeholder="name@okhdfcbank" autoCapitalize="none" className={input} />
@@ -81,6 +84,8 @@ export default function ShopSettings({ businessId }: { businessId: string }) {
         </label>
       </div>
       <p className="text-[11px] text-gray-400">Customers who collect (no address) pay no delivery.</p>
+      </>
+      )}
       <label className="flex items-center gap-2 text-sm text-gray-700">
         <input type="checkbox" checked={showSoldOut} onChange={e => { setShowSoldOut(e.target.checked); setSaved(false) }} className="h-4 w-4 accent-[#C81E5B]" />
         Show sold-out items (greyed out, at the end)

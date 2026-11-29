@@ -89,6 +89,7 @@ SQL files in [`supabase/`](supabase) are run by hand in the Supabase SQL Editor.
 23. `order_steps_migration.sql`
 24. `ai_instructions_migration.sql`
 25. `business_lookup_fix_migration.sql`
+26. `items_module_migration.sql`
 
 When code needs a database change, add a new file and note here where it goes in the order. Run it in Supabase **before** merging the code that depends on it.
 
