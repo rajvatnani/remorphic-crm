@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
+import { leftoverAttributes, numberOf, valueFor, type ItemField } from '@/lib/item-fields'
 import { useLabels } from '@/components/labels-provider'
 import { useRouter } from 'next/navigation'
 import { saveItem, type ItemInput } from '@/app/actions/orders'
@@ -30,7 +31,10 @@ export default function ItemDialog({
   categories,
   defaultLowStock,
   aiReady = false,
+  fields = [],
 }: {
+  /** Key attributes from Settings */
+  fields?: ItemField[]
   /** ANTHROPIC_API_KEY is set on the server */
   aiReady?: boolean
   item: Item | null
@@ -40,6 +44,8 @@ export default function ItemDialog({
   defaultLowStock: number
 }) {
   const names = useLabels()
+  // Values stored for fields no longer in Settings: kept unless removed here
+  const [leftovers, setLeftovers] = useState(() => leftoverAttributes(item?.attributes, fields))
   const router = useRouter()
   const editing = item && !duplicate ? item : null
   const [error, setError] = useState<string | null>(null)
@@ -109,7 +115,22 @@ export default function ItemDialog({
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const get = (k: string) => String(f.get(k) ?? '')
+    // Key attributes: the fields from Settings, plus any older values kept
+    const attributes: Record<string, string | number> = Object.fromEntries(leftovers)
+    for (let i = 0; i < fields.length; i++) {
+      const field = fields[i]
+      const v = get(`attr_${i}`).trim()
+      if (!v) continue
+      if (field.type === 'number') {
+        const n = numberOf(v.replace(/,/g, ''))
+        if (n === null) { setError(`${field.name} must be a number${field.unit ? ` (in ${field.unit})` : ''}.`); return }
+        attributes[field.name] = n
+      } else {
+        attributes[field.name] = v
+      }
+    }
     const input: ItemInput = {
+      attributes,
       name: get('name'),
       code: get('code'),
       description: get('description'),
@@ -226,6 +247,62 @@ export default function ItemDialog({
               <Label htmlFor="item_desc">Description</Label>
               <Textarea id="item_desc" name="description" rows={4} defaultValue={item?.description ?? ''} placeholder="Size, material, care notes" />
             </div>
+
+            {(fields.length > 0 || leftovers.length > 0) && (
+              <div className="rounded-3xl border border-fest-line p-3 space-y-3">
+                <p className="text-sm font-medium text-fest-ink">Key attributes</p>
+                {fields.length > 0 && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {fields.map((field, i) => {
+                      const current = valueFor(item?.attributes, field)
+                      const id = `attr_${i}`
+                      return (
+                        <div key={field.name} className="space-y-1">
+                          <Label htmlFor={id}>{field.name}{field.unit ? ` (${field.unit})` : ''}</Label>
+                          {field.type === 'choice' ? (
+                            <select
+                              id={id}
+                              name={id}
+                              defaultValue={current === undefined ? '' : String(current)}
+                              className="h-9 w-full rounded-xl border border-input bg-white px-2.5 text-sm outline-none"
+                            >
+                              <option value="">—</option>
+                              {/* A value not in the options any more stays selectable */}
+                              {current !== undefined && !field.options?.includes(String(current)) && (
+                                <option value={String(current)}>{String(current)}</option>
+                              )}
+                              {field.options?.map(o => <option key={o} value={o}>{o}</option>)}
+                            </select>
+                          ) : (
+                            <Input
+                              id={id}
+                              name={id}
+                              inputMode={field.type === 'number' ? 'decimal' : undefined}
+                              defaultValue={current === undefined ? '' : String(current)}
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+                {leftovers.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-xs text-gray-500">Not in your fields any more (kept on this {names.item.toLowerCase()}):</p>
+                    <ul className="space-y-1">
+                      {leftovers.map(([k, v]) => (
+                        <li key={k} className="flex items-center justify-between gap-2 rounded-lg bg-fest-cream px-2.5 py-1 text-xs">
+                          <span><span className="text-gray-500">{k}:</span> <span className="font-medium text-fest-ink">{String(v)}</span></span>
+                          <button type="button" onClick={() => setLeftovers(l => l.filter(([key]) => key !== k))} className="font-medium text-red-600 hover:underline">
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label>Tags on the shop page</Label>

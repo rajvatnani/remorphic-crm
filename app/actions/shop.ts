@@ -1,6 +1,7 @@
 'use server'
 
 import { enabledModules } from '@/lib/modules'
+import { fieldsOf, type ItemField } from '@/lib/item-fields'
 import { createHmac } from 'node:crypto'
 import { headers } from 'next/headers'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
@@ -37,6 +38,8 @@ export interface ShopItem {
   mrp_paise: number | null
   tags: string[]
   photos: string[]
+  /** Key attributes, by field name */
+  attributes?: Record<string, string | number>
   created_at: string
 }
 
@@ -61,6 +64,8 @@ export interface ShopBusiness {
   can_order: boolean
   /** What the business calls its items, e.g. Property */
   item_label: string
+  /** Key attribute fields from Settings */
+  item_fields: ItemField[]
 }
 
 export async function getShopData(slug: string): Promise<{ business: ShopBusiness; items: ShopItem[]; categories: ShopCategory[] } | null> {
@@ -78,7 +83,8 @@ export async function getShopData(slug: string): Promise<{ business: ShopBusines
   const [{ data: items }, { data: categories }] = await Promise.all([
     admin
       .from('items')
-      .select('id, name, code, description, price_paise, stock, photo_url, category_id, mrp_paise, tags, photos, created_at')
+      // Public fields only: never cost, wholesaler or stock alerts
+      .select('id, name, code, description, price_paise, stock, photo_url, category_id, mrp_paise, tags, photos, attributes, created_at')
       .eq('business_id', business.id)
       .eq('active', true)
       .eq('archived', false)
@@ -108,6 +114,7 @@ export async function getShopData(slug: string): Promise<{ business: ShopBusines
     free_delivery_above_paise: business.free_delivery_above_paise ?? null,
     can_order: canOrder,
     item_label: business.item_label?.trim() || 'Item',
+    item_fields: fieldsOf(business),
   }
   // The business can hide sold-out items instead of showing them greyed out
   const list = ((items ?? []) as ShopItem[]).filter(i => showSoldOut !== false || i.stock == null || i.stock > 0)

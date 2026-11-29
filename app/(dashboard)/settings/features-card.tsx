@@ -4,6 +4,8 @@ import { Fragment, useEffect, useState, useTransition, type ReactNode } from 're
 import { useRouter } from 'next/navigation'
 import { getSettings, updateBusiness } from '@/app/actions/settings'
 import { cleanLabel, plural } from '@/lib/labels'
+import { fieldsOf, type ItemField } from '@/lib/item-fields'
+import ItemFieldsEditor from './item-fields-editor'
 import { MODULES, moduleSwitches, type ModuleKey } from '@/lib/modules'
 import { canSendEmail } from '@/app/actions/orders'
 import ShopSettings from './shop-settings'
@@ -48,6 +50,7 @@ export default function FeaturesCard({
   const [pending, startTransition] = useTransition()
   // What this business calls its leads, customers and items
   const [names, setNames] = useState<{ lead_label: string; customer_label: string; item_label: string } | null>(null)
+  const [itemFields, setItemFields] = useState<ItemField[] | null>(null)
 
   useEffect(() => {
     getSettings().then(res => {
@@ -56,6 +59,7 @@ export default function FeaturesCard({
       setLoginEmail(res.loginEmail)
       setBusinessId(data.id)
       setSwitches(moduleSwitches(data))
+      setItemFields(fieldsOf(data))
       setNames({ lead_label: data.lead_label ?? 'Lead', customer_label: data.customer_label ?? 'Customer', item_label: data.item_label ?? 'Item' })
       setShopOn(data.shop_enabled === true)
       setSlug(data.slug ?? '')
@@ -279,6 +283,7 @@ export default function FeaturesCard({
               </div>
             )}
             {shopOn && businessId && <ShopSettings businessId={businessId} canOrder={on.orders} />}
+            {itemFields && <ItemFieldsEditor initial={itemFields} />}
             <form onSubmit={saveItemSettings} className="space-y-2 pt-2">
               <span className="block text-sm font-medium text-fest-ink">Items</span>
               <div className="grid grid-cols-2 gap-2">

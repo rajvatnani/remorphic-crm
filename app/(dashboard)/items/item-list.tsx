@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { showValue, valueFor, type ItemField } from '@/lib/item-fields'
 import { useLabels } from '@/components/labels-provider'
 import { useRouter } from 'next/navigation'
 import { deleteItem, setItemArchived } from '@/app/actions/orders'
@@ -20,8 +21,11 @@ export default function ItemList({
   defaultLowStock,
   shopPath,
   aiReady = false,
+  fields = [],
 }: {
   aiReady?: boolean
+  /** Key attributes from Settings */
+  fields?: ItemField[]
   items: Item[]
   categories: ItemCategory[]
   defaultLowStock: number
@@ -76,6 +80,10 @@ export default function ItemList({
     else router.refresh()
   }
 
+
+  // The first few key attributes, e.g. "10 bigha · 45 km"
+  const attrLine = (item: Item) =>
+    fields.map(f => showValue(f, valueFor(item.attributes, f))).filter(Boolean).slice(0, 3).join(' · ')
 
   const stockButton = (item: Item) => (
     <>
@@ -196,6 +204,7 @@ export default function ItemList({
                   {[item.code, item.category_id && categoryName[item.category_id], item.wholesaler].filter(Boolean).join(' · ')}
                   {!item.active && ' · Hidden'}
                 </p>
+                {attrLine(item) && <p className="mt-0.5 text-xs text-fest-plum">{attrLine(item)}</p>}
                 <p className="mt-1 text-sm">
                   <span className="font-bold text-fest-ink">{formatRupees(item.price_paise)}</span>
                   {item.mrp_paise != null && item.mrp_paise > item.price_paise && (
@@ -247,6 +256,7 @@ export default function ItemList({
                   <span className="min-w-0">
                     <span className="block font-medium text-fest-ink">{item.name}</span>
                     {item.wholesaler && <span className="block text-[11px] text-gray-400">{item.wholesaler}</span>}
+                    {attrLine(item) && <span className="block text-[11px] text-fest-plum">{attrLine(item)}</span>}
                   </span>
                   {!item.active && <Badge className="bg-gray-100 text-gray-500 border-0 text-xs">Hidden</Badge>}
                   </div>
@@ -280,6 +290,7 @@ export default function ItemList({
           categories={categories}
           defaultLowStock={defaultLowStock}
           aiReady={aiReady}
+          fields={fields}
           onClose={() => { setAdding(false); setEditing(null); setDuplicating(null) }}
         />
       )}
