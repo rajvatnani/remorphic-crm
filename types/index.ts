@@ -145,6 +145,8 @@ export interface Item {
   tags?: string[]
   photos?: string[]
   archived?: boolean
+  /** Key attributes, by field name (see lib/item-fields.ts) */
+  attributes?: Record<string, string | number>
   created_at: string
 }
 

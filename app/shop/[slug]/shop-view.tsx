@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
+import { numberOf, showValue, valueFor } from '@/lib/item-fields'
 import { plural } from '@/lib/labels'
 import { useRouter } from 'next/navigation'
 import { placeShopOrder, type ShopBusiness, type ShopItem, type ShopCategory } from '@/app/actions/shop'
@@ -51,6 +52,11 @@ export default function ShopView({
   )
   const [sort, setSort] = useState<'new' | 'low' | 'high' | 'name'>('new')
   const [search, setSearch] = useState('')
+  // Key attribute filters: a picked option per choice field, a min/max per number field
+  const [picked, setPicked] = useState<Record<string, string>>({})
+  const [ranges, setRanges] = useState<Record<string, { min: string; max: string }>>({})
+  // On phones the filters fold away behind a button
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [cart, setCart] = useState<Cart>({})
   const [loaded, setLoaded] = useState(false)
   const [view, setView] = useState<'browse' | 'bag'>('browse')
@@ -126,14 +132,46 @@ export default function ShopView({
     setTimeout(() => setJustAdded(cur => (cur === item.id ? null : cur)), 1400)
   }
 
+  // Filters only for fields where the listings actually differ
+  const fields = business.item_fields
+  const filters = useMemo(() => {
+    const choice: { name: string; options: string[] }[] = []
+    const number: { name: string; unit?: string }[] = []
+    for (const f of fields) {
+      if (f.type === 'choice') {
+        const present = new Set(items.map(i => valueFor(i.attributes, f)).filter(v => v !== undefined).map(String))
+        const options = [...(f.options ?? []).filter(o => present.has(o)), ...[...present].filter(v => !f.options?.includes(v))]
+        if (options.length > 1) choice.push({ name: f.name, options })
+      } else if (f.type === 'number') {
+        const nums = new Set(items.map(i => numberOf(valueFor(i.attributes, f))).filter(n => n !== null))
+        if (nums.size > 1) number.push({ name: f.name, unit: f.unit })
+      }
+    }
+    return { choice, number }
+  }, [fields, items])
+  const filtering = Object.values(picked).some(Boolean) || Object.values(ranges).some(r => r.min.trim() || r.max.trim())
+
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase()
     const list = items.filter(i => {
       if (category !== 'all' && i.category_id !== category) return false
+      for (const f of fields) {
+        const v = valueFor(i.attributes, f)
+        const want = picked[f.name]
+        if (want && String(v ?? '') !== want) return false
+        const r = ranges[f.name]
+        if (r && (r.min.trim() || r.max.trim())) {
+          const n = numberOf(v)
+          const min = numberOf(r.min)
+          const max = numberOf(r.max)
+          if (n === null || (min !== null && n < min) || (max !== null && n > max)) return false
+        }
+      }
       return !q ||
         i.name.toLowerCase().includes(q) ||
         (i.code ?? '').toLowerCase().includes(q) ||
-        (i.description ?? '').toLowerCase().includes(q)
+        (i.description ?? '').toLowerCase().includes(q) ||
+        Object.values(i.attributes ?? {}).some(v => String(v).toLowerCase().includes(q))
     })
     const soldOut = (i: ShopItem) => (i.stock != null && i.stock <= 0 ? 1 : 0)
     return [...list].sort((a, b) =>
@@ -144,7 +182,7 @@ export default function ShopView({
         : sort === 'name' ? a.name.localeCompare(b.name)
         : b.created_at.localeCompare(a.created_at))
     )
-  }, [items, search, category, sort])
+  }, [items, search, category, sort, fields, picked, ranges])
 
   const bagLines = items.filter(i => cart[i.id])
   const count = bagLines.reduce((s, i) => s + cart[i.id], 0)
@@ -411,6 +449,55 @@ export default function ShopView({
             </select>
           </div>
 
+          {(filters.choice.length > 0 || filters.number.length > 0) && (
+            <button
+              onClick={() => setFiltersOpen(o => !o)}
+              aria-expanded={filtersOpen}
+              className="mb-3 inline-flex h-10 items-center gap-2 rounded-full border border-store-line bg-white px-5 text-sm font-semibold md:hidden"
+            >
+              {filtersOpen ? 'Hide filters' : 'Filters'}
+              {filtering && <span className="rounded-full bg-store-gold px-2 py-0.5 text-xs font-extrabold text-store-night">On</span>}
+            </button>
+          )}
+          {(filters.choice.length > 0 || filters.number.length > 0) && (
+            <div className={`mb-6 space-y-3 rounded-3xl border border-store-line bg-white p-4 ${filtersOpen ? '' : 'hidden'} md:block`}>
+              {filters.choice.map(f => (
+                <div key={f.name} className="flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-xs font-bold uppercase tracking-[0.15em] text-store-golddark">{f.name}</span>
+                  <button onClick={() => setPicked(p => ({ ...p, [f.name]: '' }))} className={chip(!picked[f.name])}>All</button>
+                  {f.options.map(o => (
+                    <button key={o} onClick={() => setPicked(p => ({ ...p, [f.name]: o }))} className={chip(picked[f.name] === o)}>{o}</button>
+                  ))}
+                </div>
+              ))}
+              {filters.number.length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {filters.number.map(f => {
+                    const r = ranges[f.name] ?? { min: '', max: '' }
+                    const set = (k: 'min' | 'max', v: string) => setRanges(all => ({ ...all, [f.name]: { ...r, [k]: v } }))
+                    return (
+                      <div key={f.name}>
+                        <span className="mb-1 block text-xs font-bold uppercase tracking-[0.15em] text-store-golddark">
+                          {f.name}{f.unit ? ` (${f.unit})` : ''}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <input value={r.min} onChange={e => set('min', e.target.value)} inputMode="decimal" placeholder="Min" aria-label={`${f.name} from`} className="h-10 w-full min-w-0 rounded-full border border-store-line px-4 text-sm outline-none focus:border-store-gold" />
+                          <span className="text-store-ink/40">–</span>
+                          <input value={r.max} onChange={e => set('max', e.target.value)} inputMode="decimal" placeholder="Max" aria-label={`${f.name} up to`} className="h-10 w-full min-w-0 rounded-full border border-store-line px-4 text-sm outline-none focus:border-store-gold" />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+              {filtering && (
+                <button onClick={() => { setPicked({}); setRanges({}) }} className="text-xs font-bold text-store-golddark underline">
+                  Clear filters
+                </button>
+              )}
+            </div>
+          )}
+
           {items.length === 0 ? (
             <p className="py-16 text-center text-store-ink/60">No {many} to show yet.</p>
           ) : shown.length === 0 ? (
@@ -480,6 +567,21 @@ export default function ShopView({
                           <span className="text-xs font-bold text-amber-800">Only {item.stock} left</span>
                         )}
                       </div>
+
+                      {fields.some(f => valueFor(item.attributes, f) !== undefined) && (
+                        <dl className="my-1 divide-y divide-store-line/70 rounded-2xl border border-store-line/70 text-sm">
+                          {fields.map(f => {
+                            const text = showValue(f, valueFor(item.attributes, f))
+                            if (!text) return null
+                            return (
+                              <div key={f.name} className="flex justify-between gap-3 px-3 py-1.5">
+                                <dt className="text-store-ink/60">{f.name}</dt>
+                                <dd className="text-right font-semibold">{text}</dd>
+                              </div>
+                            )
+                          })}
+                        </dl>
+                      )}
 
                       {desc && (
                         <div className="text-sm leading-relaxed text-store-ink/75">

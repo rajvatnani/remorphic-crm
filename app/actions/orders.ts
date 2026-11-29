@@ -8,6 +8,7 @@ import { normalizePhone, isValidPhone } from '@/lib/phone'
 import { toPaise } from '@/lib/money'
 import type { OrderStatus } from '@/types'
 import { cleanTags } from '@/lib/item-tags'
+import { cleanAttributes } from '@/lib/item-fields'
 
 type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 
@@ -48,6 +49,7 @@ export interface ItemInput {
   low_stock_level?: string
   tags?: string[]
   photos?: string[]
+  attributes?: Record<string, string | number>
 }
 
 // Only photos uploaded to this project's business-photos bucket
@@ -90,6 +92,7 @@ function cleanItem(input: ItemInput) {
       wholesaler: input.wholesaler?.trim().slice(0, 120) || null,
       low_stock_level: low,
       tags: cleanTags(input.tags),
+      attributes: cleanAttributes(input.attributes),
     },
   }
 }

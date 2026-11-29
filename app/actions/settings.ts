@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { actingBusiness } from '@/lib/acting-business'
 import { createClient } from '@/lib/supabase/server'
+import { checkFields } from '@/lib/item-fields'
 
 // Settings load and save here, on the server, so they act for the business an
 // admin is viewing as well as for an owner's own business.
@@ -16,7 +17,7 @@ const EDITABLE = new Set([
   'leads_enabled', 'appointments_enabled', 'visits_enabled', 'items_enabled', 'orders_enabled', 'shop_enabled',
   'gstin', 'invoice_note', 'order_alert_email', 'item_code_prefix', 'default_low_stock', 'ai_instructions',
   'shop_description', 'upi_id', 'delivery_flat_paise', 'free_delivery_above_paise', 'show_sold_out',
-  'lead_label', 'item_label',
+  'lead_label', 'item_label', 'item_fields',
 ])
 
 export interface StaffMember {
@@ -68,6 +69,12 @@ export async function getStaff(): Promise<StaffMember[] | null> {
 export async function updateBusiness(fields: Record<string, unknown>): Promise<Result> {
   const bad = Object.keys(fields).find(k => !EDITABLE.has(k))
   if (bad) return { ok: false, error: `${bad} cannot be changed here.` }
+  // Key attributes are checked here too, not only in the browser
+  if ('item_fields' in fields) {
+    const checked = checkFields(fields.item_fields)
+    if (!checked.ok) return { ok: false, error: checked.error }
+    fields = { ...fields, item_fields: checked.fields }
+  }
   const { supabase, business } = await actingBusiness()
   if (!business) return { ok: false, error: 'Your business could not be found. Please refresh the page.' }
   const { data, error } = await supabase.from('businesses').update(fields).eq('id', business.id).select('id')
