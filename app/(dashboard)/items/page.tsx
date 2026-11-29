@@ -1,4 +1,5 @@
 import { getBusinessContext } from '@/lib/get-business-context'
+import { labelsOf } from '@/lib/labels'
 import { enabledModules } from '@/lib/modules'
 import ModuleOff from '@/components/orders/module-off'
 import ItemList from './item-list'
@@ -8,7 +9,7 @@ export default async function ItemsPage() {
   const ctx = await getBusinessContext()
   if (!ctx) return null
   const { supabase, business } = ctx
-  if (!enabledModules(business).items) return <ModuleOff title="Items" feature="Items" />
+  if (!enabledModules(business).items) return <ModuleOff title={labelsOf(business).items} feature="Items" />
 
   const [{ data: items }, { data: categories }] = await Promise.all([
     supabase.from('items').select('*').eq('business_id', business.id).order('name'),

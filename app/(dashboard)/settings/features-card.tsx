@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { getSettings, updateBusiness } from '@/app/actions/settings'
+import { cleanLabel, plural } from '@/lib/labels'
 import { MODULES, moduleSwitches, type ModuleKey } from '@/lib/modules'
 import { canSendEmail } from '@/app/actions/orders'
 import ShopSettings from './shop-settings'
@@ -45,6 +46,8 @@ export default function FeaturesCard({
   const [aiSaved, setAiSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  // What this business calls its leads, customers and items
+  const [names, setNames] = useState<{ lead_label: string; customer_label: string; item_label: string } | null>(null)
 
   useEffect(() => {
     getSettings().then(res => {
@@ -53,6 +56,7 @@ export default function FeaturesCard({
       setLoginEmail(res.loginEmail)
       setBusinessId(data.id)
       setSwitches(moduleSwitches(data))
+      setNames({ lead_label: data.lead_label ?? 'Lead', customer_label: data.customer_label ?? 'Customer', item_label: data.item_label ?? 'Item' })
       setShopOn(data.shop_enabled === true)
       setSlug(data.slug ?? '')
       setGstin(data.gstin ?? '')
@@ -190,6 +194,20 @@ export default function FeaturesCard({
       </CardHeader>
       <CardContent className="space-y-3">
         {!on && <p className="text-sm text-gray-400">Loading…</p>}
+        {on && names && (
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-4">
+              <span>
+                <span className="block text-sm font-medium text-fest-ink">Customers</span>
+                <span className="block text-xs text-gray-500">Always on: your customers, their visits and win-back campaigns</span>
+              </span>
+              <input type="checkbox" role="switch" checked disabled className="mt-1 h-4 w-4 accent-[#C81E5B]" aria-label="Customers, always on" />
+            </div>
+            <div className="ml-4 pl-4 border-l-2 border-fest-line pb-2">
+              <NameField column="customer_label" initial={names.customer_label} fallback="Customer" example="Patient, Client, Member" onSaved={() => router.refresh()} />
+            </div>
+          </div>
+        )}
         {on && MODULES.map(m => {
           // Items stays on while Orders is on
           const locked = m.key === 'items' && on.orders
@@ -209,6 +227,16 @@ export default function FeaturesCard({
               className="mt-1 h-4 w-4 accent-[#C81E5B]"
             />
           </label>
+          {/* Leads and Items can be renamed, e.g. Prospects or Properties */}
+          {on[m.key] && names && (m.key === 'leads' || m.key === 'items') && (
+            <div className="ml-4 pl-4 border-l-2 border-fest-line pb-2">
+              {m.key === 'leads' ? (
+                <NameField column="lead_label" initial={names.lead_label} fallback="Lead" example="Prospect, Enquiry" onSaved={() => router.refresh()} />
+              ) : (
+                <NameField column="item_label" initial={names.item_label} fallback="Item" example="Property, Product, Piece" onSaved={() => router.refresh()} />
+              )}
+            </div>
+          )}
           {on[m.key] && extras[m.key] && (
             <div className="ml-4 pl-4 border-l-2 border-fest-line space-y-6 pb-2">
               {extras[m.key]}
@@ -359,5 +387,62 @@ export default function FeaturesCard({
         {error && <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-md">{error}</p>}
       </CardContent>
     </Card>
+  )
+}
+
+/** "Call them": what this business names its leads, customers or items */
+function NameField({
+  column,
+  initial,
+  fallback,
+  example,
+  onSaved,
+}: {
+  column: 'lead_label' | 'customer_label' | 'item_label'
+  initial: string
+  fallback: string
+  example: string
+  onSaved: () => void
+}) {
+  const [value, setValue] = useState(initial)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [pending, startTransition] = useTransition()
+  const name = cleanLabel(value, fallback)
+
+  function save(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    startTransition(async () => {
+      const res = await updateBusiness({ [column]: name })
+      if (!res.ok) {
+        setError(res.error.includes('column') ? 'Names can be saved once the database update for names has been run.' : res.error)
+        return
+      }
+      setValue(name)
+      setSaved(true)
+      onSaved()
+    })
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-1">
+      <span className="block text-xs text-gray-500">Call them (one, e.g. {example})</span>
+      <div className="flex items-center gap-2">
+        <input
+          value={value}
+          onChange={e => { setValue(e.target.value); setSaved(false) }}
+          maxLength={30}
+          placeholder={fallback}
+          className="h-8 w-40 rounded-lg border border-input px-2.5 text-sm outline-none"
+        />
+        <button type="submit" disabled={pending} className="h-8 px-3 rounded-lg text-sm font-medium text-white disabled:opacity-50" style={{ backgroundColor: '#C81E5B' }}>
+          Save
+        </button>
+        {saved && <span className="text-xs text-green-600">Saved</span>}
+      </div>
+      <span className="block text-[11px] text-gray-400">Shown as &quot;{plural(name)}&quot; in the menu and pages</span>
+      {error && <p className="text-xs text-red-600 bg-red-50 rounded-lg px-2.5 py-1.5">{error}</p>}
+    </form>
   )
 }

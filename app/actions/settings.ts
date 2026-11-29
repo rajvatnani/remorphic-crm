@@ -16,6 +16,7 @@ const EDITABLE = new Set([
   'leads_enabled', 'appointments_enabled', 'visits_enabled', 'items_enabled', 'orders_enabled', 'shop_enabled',
   'gstin', 'invoice_note', 'order_alert_email', 'item_code_prefix', 'default_low_stock', 'ai_instructions',
   'shop_description', 'upi_id', 'delivery_flat_paise', 'free_delivery_above_paise', 'show_sold_out',
+  'lead_label', 'item_label',
 ])
 
 export interface StaffMember {

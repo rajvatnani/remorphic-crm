@@ -1,3 +1,5 @@
+import { plural } from '@/lib/labels'
+import { labelsOf } from '@/lib/labels'
 import { getBusinessContext } from '@/lib/get-business-context'
 import { ACTIVITY_SELECT, lastSeen, type ActivityRows } from '@/lib/activity'
 import { enabledModules } from '@/lib/modules'
@@ -91,11 +93,11 @@ export default async function DashboardPage() {
     }
   }
   const customerStats: Stat[] = [
-    { title: `Total ${label}s`, value: customers?.length ?? 0, icon: Users, color: 'text-gray-600', bg: 'bg-gray-100', href: '/customers' },
+    { title: `Total ${plural(label)}`, value: customers?.length ?? 0, icon: Users, color: 'text-gray-600', bg: 'bg-gray-100', href: '/customers' },
     ...(on.visits
       ? [
-          { title: `Active ${label}s`, value: activeCount, icon: UserCheck, color: 'text-[#C81E5B]', bg: 'bg-[#C81E5B]/10', note: `Seen within ${threshold} days` },
-          { title: `Inactive ${label}s`, value: inactiveCount, icon: UserX, color: 'text-amber-600', bg: 'bg-amber-50', note: `Not seen in ${threshold}+ days`, href: '/campaigns' },
+          { title: `Active ${plural(label)}`, value: activeCount, icon: UserCheck, color: 'text-[#C81E5B]', bg: 'bg-[#C81E5B]/10', note: `Seen within ${threshold} days` },
+          { title: `Inactive ${plural(label)}`, value: inactiveCount, icon: UserX, color: 'text-amber-600', bg: 'bg-amber-50', note: `Not seen in ${threshold}+ days`, href: '/campaigns' },
           { title: 'Visits This Month', value: visitsThisMonth ?? 0, icon: CalendarDays, color: 'text-blue-600', bg: 'bg-blue-50', href: '/visits' },
         ]
       : []),
@@ -105,8 +107,8 @@ export default async function DashboardPage() {
   const leadList = (leads ?? []) as { status: string }[]
   const leadStats: Stat[] = [
     { title: 'Total Leads', value: leadList.length, icon: UserPlus, color: 'text-gray-600', bg: 'bg-gray-100', href: '/leads' },
-    { title: 'Open Leads', value: leadList.filter(l => l.status !== 'converted' && l.status !== 'lost').length, icon: Activity, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { title: 'Converted Leads', value: leadList.filter(l => l.status === 'converted').length, icon: Handshake, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+    { title: `Open ${labelsOf(business).leads}`, value: leadList.filter(l => l.status !== 'converted' && l.status !== 'lost').length, icon: Activity, color: 'text-blue-600', bg: 'bg-blue-50' },
+    { title: `Converted ${labelsOf(business).leads}`, value: leadList.filter(l => l.status === 'converted').length, icon: Handshake, color: 'text-emerald-600', bg: 'bg-emerald-50' },
     { title: 'Follow-ups Due Today', value: dueTodayCount ?? 0, icon: BellRing, color: 'text-[#C81E5B]', bg: 'bg-[#C81E5B]/10', href: '/leads/due' },
   ]
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useEffect, useMemo, useState } from 'react'
+import { useLabels } from '@/components/labels-provider'
 import { useRouter } from 'next/navigation'
 import { deleteLead } from '@/app/actions/leads'
 import EditLeadDialog from './edit-lead-dialog'
@@ -63,6 +64,7 @@ export default function LeadList({
   /** A lead to show with its history open, e.g. from Due Today */
   initialOpen?: string
 }) {
+  const names = useLabels()
   const [expanded, setExpanded] = useState<Set<string>>(
     () => new Set(initialOpen ? [initialOpen] : [])
   )
@@ -97,7 +99,7 @@ export default function LeadList({
       await deleteLead(id)
       router.refresh()
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete lead')
+      alert(err instanceof Error ? err.message : `Failed to delete ${names.lead.toLowerCase()}`)
     } finally {
       setDeletingId(null)
     }
@@ -142,7 +144,7 @@ export default function LeadList({
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search leads by name, phone, or interest…"
+            placeholder={`Search ${names.leads.toLowerCase()} by name, phone, or interest…`}
             className="w-full h-9 pl-9 pr-3 rounded-lg border border-input bg-transparent text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             autoComplete="off"
           />
@@ -177,10 +179,10 @@ export default function LeadList({
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-12 text-gray-400">
                   {leads.length === 0
-                    ? 'No leads yet. Add your first one!'
+                    ? `No ${names.leads.toLowerCase()} yet. Add your first one!`
                     : search
-                      ? `No leads match "${search}".`
-                      : 'No leads match the selected status.'}
+                      ? `No ${names.leads.toLowerCase()} match "${search}".`
+                      : `No ${names.leads.toLowerCase()} match the selected status.`}
                 </TableCell>
               </TableRow>
             )}
@@ -226,7 +228,7 @@ export default function LeadList({
                           onClick={() => handleDelete(row.id, row.name)}
                           disabled={deletingId === row.id}
                           className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
-                          title="Delete lead"
+                          title={`Delete ${names.lead.toLowerCase()}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

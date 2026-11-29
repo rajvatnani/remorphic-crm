@@ -1,3 +1,5 @@
+import { plural } from '@/lib/labels'
+import { labelsOf } from '@/lib/labels'
 import Link from 'next/link'
 import type { enabledModules } from '@/lib/modules'
 import type { ReportItem } from '@/lib/reports'
@@ -100,7 +102,7 @@ export default function DashboardView({ business, on, label, orderStats, apptSta
               href="/items"
               className={`inline-flex items-center gap-2 rounded-full px-5 py-3 font-bold ${todo.length ? 'bg-white/15 text-white hover:bg-white/25' : 'bg-fest-marigold text-fest-plumdeep hover:bg-[#ffc44d]'}`}
             >
-              <Camera className="h-5 w-5" /> Add an item
+              <Camera className="h-5 w-5" /> Add {labelsOf(business).item.toLowerCase()}
             </Link>
           )}
           {on.orders && (
@@ -132,7 +134,7 @@ export default function DashboardView({ business, on, label, orderStats, apptSta
             )}
           </div>
 
-          <SectionTitle href="/items" linkLabel="All items">Running low</SectionTitle>
+          <SectionTitle href="/items" linkLabel={`All ${labelsOf(business).items.toLowerCase()}`}>Running low</SectionTitle>
           {low.length === 0 ? (
             <p className="rounded-3xl border border-fest-line bg-white p-5 text-sm">Stock looks good. Nothing is running low.</p>
           ) : (
@@ -166,7 +168,7 @@ export default function DashboardView({ business, on, label, orderStats, apptSta
 
       {on.items && !on.orders && (
         <>
-          <SectionTitle href="/items" linkLabel="All items →">Your catalogue</SectionTitle>
+          <SectionTitle href="/items" linkLabel={`All ${labelsOf(business).items.toLowerCase()} →`}>Your catalogue</SectionTitle>
           <div className="max-w-xl rounded-3xl border border-fest-line bg-white p-5" style={{ boxShadow: '0 2px 0 #F1E0C2' }}>
             <h3 className="font-friendly text-lg font-bold mb-3">Share your links</h3>
             {shareLinks.length ? (
@@ -193,12 +195,12 @@ export default function DashboardView({ business, on, label, orderStats, apptSta
         </>
       )}
 
-      <SectionTitle>{label}s</SectionTitle>
+      <SectionTitle>{plural(label)}</SectionTitle>
       <StatGrid stats={customerStats} />
 
       {on.leads && (
         <>
-          <SectionTitle>Leads</SectionTitle>
+          <SectionTitle>{labelsOf(business).leads}</SectionTitle>
           <StatGrid stats={leadStats} />
         </>
       )}

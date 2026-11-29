@@ -1,3 +1,4 @@
+import { plural } from '@/lib/labels'
 import { getBusinessContext } from '@/lib/get-business-context'
 import { ACTIVITY_SELECT, lastSeen, activeSince, type ActivityRows } from '@/lib/activity'
 import { enabledModules } from '@/lib/modules'
@@ -70,7 +71,7 @@ export default async function CustomerDetailPage({
         className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-fest-ink mb-6"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to {label}s
+        Back to {plural(label)}
       </Link>
 
       <div className="flex items-start justify-between mb-6">

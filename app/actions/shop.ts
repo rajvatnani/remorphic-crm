@@ -59,6 +59,8 @@ export interface ShopBusiness {
   free_delivery_above_paise?: number | null
   /** False for a catalogue: people browse and ask, but cannot order */
   can_order: boolean
+  /** What the business calls its items, e.g. Property */
+  item_label: string
 }
 
 export async function getShopData(slug: string): Promise<{ business: ShopBusiness; items: ShopItem[]; categories: ShopCategory[] } | null> {
@@ -105,6 +107,7 @@ export async function getShopData(slug: string): Promise<{ business: ShopBusines
     delivery_flat_paise: business.delivery_flat_paise ?? 0,
     free_delivery_above_paise: business.free_delivery_above_paise ?? null,
     can_order: canOrder,
+    item_label: business.item_label?.trim() || 'Item',
   }
   // The business can hide sold-out items instead of showing them greyed out
   const list = ((items ?? []) as ShopItem[]).filter(i => showSoldOut !== false || i.stock == null || i.stock > 0)

@@ -1,5 +1,6 @@
 'use client'
 
+import { plural } from '@/lib/labels'
 import { useState, useEffect, useRef } from 'react'
 import { getBusinessAndCustomers } from '@/app/actions/page-data'
 import { addVisit, addCustomerAndVisit } from '@/app/actions/visits'
@@ -188,7 +189,7 @@ export default function AddVisitPage() {
                   {/* No results */}
                   {showSuggestions && query.trim().length > 0 && filtered.length === 0 && (
                     <div className="absolute z-10 w-full mt-1 bg-white border border-fest-line rounded-lg shadow-lg px-4 py-3 text-sm text-gray-400">
-                      No {label.toLowerCase()}s found
+                      No {plural(label).toLowerCase()} found
                     </div>
                   )}
                 </div>

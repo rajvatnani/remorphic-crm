@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import { useLabels } from '@/components/labels-provider'
 import { useRouter } from 'next/navigation'
 import { addLead } from '@/app/actions/leads'
 import { LEAD_STATUSES } from '@/types'
@@ -18,6 +19,7 @@ import { Plus } from 'lucide-react'
 
 export default function AddLeadDialog() {
   const [open, setOpen] = useState(false)
+  const names = useLabels()
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const router = useRouter()
@@ -43,11 +45,11 @@ export default function AddLeadDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button className="bg-[#C81E5B] hover:bg-[#A81549] text-white gap-2" />}>
         <Plus className="h-4 w-4" />
-        Add Lead
+        Add {names.lead}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add New Lead</DialogTitle>
+          <DialogTitle>Add New {names.lead}</DialogTitle>
         </DialogHeader>
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-4 mt-2">
           <div className="space-y-2">
@@ -56,7 +58,7 @@ export default function AddLeadDialog() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="phone">Phone Number</Label>
-            <Input id="phone" name="phone" type="tel" placeholder="+1 (555) 000-0000" required />
+            <Input id="phone" name="phone" type="tel" placeholder="98765 43210" required />
           </div>
           <div className="space-y-2">
             <Label htmlFor="interest">Interested In (optional)</Label>
@@ -87,7 +89,7 @@ export default function AddLeadDialog() {
               className="flex-1 bg-[#C81E5B] hover:bg-[#A81549] text-white"
               disabled={pending}
             >
-              {pending ? 'Adding…' : 'Add Lead'}
+              {pending ? 'Adding…' : `Add ${names.lead}`}
             </Button>
           </div>
         </form>

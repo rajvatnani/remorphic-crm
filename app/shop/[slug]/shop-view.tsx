@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
+import { plural } from '@/lib/labels'
 import { useRouter } from 'next/navigation'
 import { placeShopOrder, type ShopBusiness, type ShopItem, type ShopCategory } from '@/app/actions/shop'
 import { formatRupees } from '@/lib/money'
@@ -58,6 +59,8 @@ export default function ShopView({
   const [justAdded, setJustAdded] = useState<string | null>(null)
   // A catalogue (Items on, Orders off): browse and ask, no bag
   const canOrder = business.can_order
+  const one = business.item_label.toLowerCase()
+  const many = plural(business.item_label).toLowerCase()
   const linkedItem = initialItem ? items.find(i => i.code?.toLowerCase() === initialItem.toLowerCase()) : undefined
 
   const [name, setName] = useState('')
@@ -383,7 +386,7 @@ export default function ShopView({
               <p className="text-xs font-bold uppercase tracking-[0.25em] text-store-golddark">{canOrder ? 'Shop' : 'Browse'}</p>
               <h2 className="font-display text-4xl font-semibold md:text-5xl">The Collection</h2>
             </div>
-            <p className="text-sm text-store-ink/60">{shown.length} {shown.length === 1 ? 'piece' : 'pieces'}</p>
+            <p className="text-sm text-store-ink/60">{shown.length} {shown.length === 1 ? one : many}</p>
           </div>
 
           {categories.length > 0 && (
@@ -409,9 +412,9 @@ export default function ShopView({
           </div>
 
           {items.length === 0 ? (
-            <p className="py-16 text-center text-store-ink/60">No pieces to show yet.</p>
+            <p className="py-16 text-center text-store-ink/60">No {many} to show yet.</p>
           ) : shown.length === 0 ? (
-            <p className="py-16 text-center text-store-ink/60">No pieces found.</p>
+            <p className="py-16 text-center text-store-ink/60">No {many} found.</p>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {shown.map(item => {
@@ -535,7 +538,7 @@ export default function ShopView({
           onClick={() => { setView('bag'); window.scrollTo(0, 0) }}
           className="fixed bottom-4 left-1/2 z-30 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between rounded-full bg-store-ink px-6 py-4 text-store-cream shadow-2xl hover:bg-black"
         >
-          <span className="text-sm font-semibold">{count} {count === 1 ? 'piece' : 'pieces'} · {formatRupees(subtotal)}</span>
+          <span className="text-sm font-semibold">{count} {count === 1 ? one : many} · {formatRupees(subtotal)}</span>
           <span className="font-bold text-store-gold">View bag →</span>
         </button>
       )}

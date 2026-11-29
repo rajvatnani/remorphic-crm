@@ -33,6 +33,8 @@ export default function SettingsPage() {
   const [businessId, setBusinessId] = useState<string | null>(null)
   const [businessName, setBusinessName] = useState('')
   const [businessType, setBusinessType] = useState('other')
+  // Shown in the inactivity hint; named under Settings → Features → Customers
+  const [customerLabel, setCustomerLabel] = useState('Customer')
   const [businessTypes, setBusinessTypes] = useState<BusinessTypeRecord[]>([])
   const [inactiveThresholdDays, setInactiveThresholdDays] = useState('60')
   const [businessPhone, setBusinessPhone] = useState('')
@@ -95,6 +97,7 @@ export default function SettingsPage() {
       setCurrentUserId(res.currentUserId)
       setBusinessName(biz.name)
       setBusinessType(biz.type)
+      setCustomerLabel(biz.customer_label ?? 'Customer')
       setBusinessPhone(biz.phone ?? '')
       setInactiveThresholdDays(String(biz.inactive_threshold_days))
       setBusinessSlug(biz.slug ?? '')
@@ -186,13 +189,10 @@ export default function SettingsPage() {
     setProfilePending(true)
     setProfileError(null)
     setProfileSaved(false)
-    const selectedType = businessTypes.find(t => t.id === businessType)
     const parsedPrice = pricePerSlot.trim() ? parseFloat(pricePerSlot) : null
     const res = await updateBusiness({
         name: businessName.trim(),
         type: businessType,
-        // Leave the label alone if the list of types did not load
-        ...(selectedType ? { customer_label: selectedType.customer_label } : {}),
         phone: normalizePhone(businessPhone),
         inactive_threshold_days: threshold,
         address: address.trim() || null,
@@ -263,7 +263,7 @@ export default function SettingsPage() {
     }
   }
 
-  const currentLabel = businessTypes.find(t => t.id === businessType)?.customer_label ?? 'Customer'
+  const currentLabel = customerLabel
   const suggestedThreshold = businessTypes.find(t => t.id === businessType)?.inactive_threshold_days
 
   return (
@@ -565,14 +565,11 @@ export default function SettingsPage() {
                 <SelectContent>
                   {businessTypes.map(bt => (
                     <SelectItem key={bt.id} value={bt.id}>
-                      {bt.label} — customers called &quot;{bt.customer_label}s&quot;
+                      {bt.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-gray-400">
-                Currently: your customers are called <span className="font-medium text-gray-600">"{currentLabel}s"</span> everywhere in the app
-              </p>
             </div>
 
             {modules?.visits !== false && (
@@ -588,8 +585,8 @@ export default function SettingsPage() {
                 className="max-w-32"
               />
               <p className="text-xs text-gray-400">
-                A {currentLabel.toLowerCase()} is marked inactive after this many days without a visit.
-                {suggestedThreshold != null && ` Suggested for ${currentLabel.toLowerCase()}s: ${suggestedThreshold} days.`}
+                A {currentLabel.toLowerCase()} is marked inactive after this many days without a visit, order or appointment.
+                {suggestedThreshold != null && ` Suggested for this type of business: ${suggestedThreshold} days.`}
               </p>
             </div>
             )}

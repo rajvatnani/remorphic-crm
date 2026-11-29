@@ -1,4 +1,5 @@
 import { enabledModules } from '@/lib/modules'
+import { labelsOf } from '@/lib/labels'
 import ModuleOff from '@/components/orders/module-off'
 import { getBusinessContext } from '@/lib/get-business-context'
 import { LEAD_STATUSES, INTERACTION_TYPES, type LeadStatus, type InteractionType } from '@/types'
@@ -73,7 +74,7 @@ export default async function DueInteractionsPage() {
         className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-fest-ink mb-6"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Leads
+        Back to {labelsOf(business).leads}
       </Link>
 
       <div className="mb-6">
@@ -87,7 +88,7 @@ export default async function DueInteractionsPage() {
         <Table>
           <TableHeader>
             <TableRow className="bg-fest-cream hover:bg-fest-cream">
-              <TableHead className="font-medium">Lead</TableHead>
+              <TableHead className="font-medium">{labelsOf(business).lead}</TableHead>
               <TableHead className="font-medium">Phone</TableHead>
               <TableHead className="font-medium">Status</TableHead>
               <TableHead className="font-medium">From Interaction</TableHead>
@@ -106,7 +107,7 @@ export default async function DueInteractionsPage() {
             {rows.map(row => (
               <TableRow key={row.id} className="hover:bg-fest-cream">
                 <TableCell>
-                  <Link href={`/leads?open=${row.lead.id}`} className="font-medium text-fest-ink hover:underline" title="Open in Leads">
+                  <Link href={`/leads?open=${row.lead.id}`} className="font-medium text-fest-ink hover:underline" title={`Open in ${labelsOf(business).leads}`}>
                     {row.lead.name}
                   </Link>
                 </TableCell>

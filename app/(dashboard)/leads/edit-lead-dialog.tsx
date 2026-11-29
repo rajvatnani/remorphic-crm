@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import { useLabels } from '@/components/labels-provider'
 import { useRouter } from 'next/navigation'
 import { updateLead } from '@/app/actions/leads'
 import { LEAD_STATUSES, type LeadStatus } from '@/types'
@@ -25,6 +26,7 @@ interface EditableLead {
 
 export default function EditLeadDialog({ lead }: { lead: EditableLead }) {
   const [open, setOpen] = useState(false)
+  const names = useLabels()
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const router = useRouter()
@@ -50,13 +52,13 @@ export default function EditLeadDialog({ lead }: { lead: EditableLead }) {
       <button
         onClick={() => setOpen(true)}
         className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-        title="Edit lead"
+        title={`Edit ${names.lead.toLowerCase()}`}
       >
         <Pencil className="h-4 w-4" />
       </button>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Lead</DialogTitle>
+          <DialogTitle>Edit {names.lead}</DialogTitle>
         </DialogHeader>
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-4 mt-2">
           <div className="space-y-2">
@@ -65,7 +67,7 @@ export default function EditLeadDialog({ lead }: { lead: EditableLead }) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="edit-phone">Phone Number</Label>
-            <Input id="edit-phone" name="phone" type="tel" defaultValue={lead.phone} placeholder="+1 (555) 000-0000" required />
+            <Input id="edit-phone" name="phone" type="tel" defaultValue={lead.phone} placeholder="98765 43210" required />
           </div>
           <div className="space-y-2">
             <Label htmlFor="edit-interest">Interested In (optional)</Label>

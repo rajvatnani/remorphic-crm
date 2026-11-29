@@ -13,7 +13,7 @@ function adminClient() {
 }
 
 export async function inviteStaff(email: string) {
-  const { supabase, business } = await actingBusiness()
+  const { business } = await actingBusiness()
   if (!business) throw new Error('No business found')
 
   const admin = adminClient()
