@@ -3,7 +3,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { z } from 'zod'
-import { createClient } from '@/lib/supabase/server'
+import { actingBusiness } from '@/lib/acting-business'
 import { ITEM_TAGS, cleanTags } from '@/lib/item-tags'
 
 // "Fill details from photo with AI": Claude looks at an item photo and
@@ -39,20 +39,17 @@ export async function describeItemFromPhoto(
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, error: 'AI is not set up yet.' }
   if (!ownPhoto(photoUrl)) return { ok: false, error: 'Add a photo first.' }
 
-  // Signed-in members of a business only; this also picks the business
-  const supabase = await createClient()
-  const { data: business } = await supabase
-    .from('businesses')
-    .select('id, name, ai_instructions')
-    .single()
-  if (!business) return { ok: false, error: 'No business found.' }
+  // Signed-in members of a business, or an admin viewing it; this also picks the business
+  const { supabase, business } = await actingBusiness()
+  if (!business) return { ok: false, error: 'No business found. Please refresh the page.' }
   if (!photoUrl.includes(`/business-photos/${business.id}/`)) return { ok: false, error: 'Add a photo first.' }
 
-  const { data: categories } = await supabase
+  const { data: categoryRows } = await supabase
     .from('item_categories')
     .select('id, name')
     .eq('business_id', business.id)
     .order('position')
+  const categories = (categoryRows ?? []) as { id: string; name: string }[]
 
   // Fetch the photo ourselves and send it inline
   let image: { data: string; media_type: 'image/jpeg' | 'image/png' | 'image/webp' }
