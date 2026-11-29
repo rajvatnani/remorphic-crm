@@ -4,8 +4,9 @@ import { checkIsAdmin } from '@/app/actions/admin'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ChevronLeft } from 'lucide-react'
 
-const TYPE_EMOJI: Record<string, string> = {
-  clinic: '🏥', salon: '✂️', gym: '💪', other: '🏢',
+/** First letter of the business name */
+function initialOf(name: string) {
+  return (name.trim()[0] ?? 'B').toUpperCase()
 }
 
 function fmt(d: string | null) {
@@ -64,14 +65,13 @@ export default async function AdminBusinessPage({
       {/* Business header */}
       <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
         <div className="flex items-center gap-4 mb-4">
-          <span className="text-4xl">{TYPE_EMOJI[biz.type] ?? '🏢'}</span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fest-plumdeep font-display text-xl font-bold text-fest-marigold">{initialOf(biz.name)}</span>
           <div>
             <h1 className="text-2xl font-extrabold text-gray-900">{biz.name}</h1>
             <p className="text-sm text-gray-400">{user?.email ?? '—'}</p>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-          <div><p className="text-gray-400 text-xs mb-0.5">Type</p><p className="font-medium text-gray-700 capitalize">{biz.type}</p></div>
           <div><p className="text-gray-400 text-xs mb-0.5">Phone</p><p className="font-medium text-gray-700">{biz.phone || '—'}</p></div>
           <div><p className="text-gray-400 text-xs mb-0.5">Address</p><p className="font-medium text-gray-700">{biz.address || '—'}</p></div>
           <div><p className="text-gray-400 text-xs mb-0.5">Registered</p><p className="font-medium text-gray-700">{fmt(biz.created_at)}</p></div>

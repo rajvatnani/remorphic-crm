@@ -39,7 +39,6 @@ export default function Sidebar({ business }: { business: Business }) {
           </a>
           <div className="min-w-0">
             <p className="font-friendly font-bold text-white text-base leading-tight truncate">{business.name}</p>
-            <p className="text-xs capitalize text-fest-marigold/80">{business.type}</p>
           </div>
         </div>
       </div>

@@ -28,7 +28,7 @@ export async function getPublicBookingData(slug: string) {
   const admin = adminClient()
   const { data: business } = await admin
     .from('businesses')
-    .select('id, name, type, slug, customer_label, address, photo, price_per_slot, payment_qr, services_offered')
+    .select('id, name, slug, customer_label, address, photo, price_per_slot, payment_qr, services_offered')
     .eq('slug', slug)
     .single()
   if (!business) return null
