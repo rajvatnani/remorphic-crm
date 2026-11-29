@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator'
 import { normalizePhone } from '@/lib/phone'
 import { DAY_NAMES } from '@/types'
+import type { BusinessTypeRecord } from '@/types'
 import { CheckCircle, Trash2, UserPlus, Upload, X } from 'lucide-react'
 
 /** Shrinks a photo in the browser and wraps it for upload */
@@ -31,8 +32,10 @@ export default function SettingsPage() {
   // Business profile
   const [businessId, setBusinessId] = useState<string | null>(null)
   const [businessName, setBusinessName] = useState('')
+  const [businessType, setBusinessType] = useState('other')
   // Shown in the inactivity hint; named under Settings → Features → Customers
   const [customerLabel, setCustomerLabel] = useState('Customer')
+  const [businessTypes, setBusinessTypes] = useState<BusinessTypeRecord[]>([])
   const [inactiveThresholdDays, setInactiveThresholdDays] = useState('60')
   const [businessPhone, setBusinessPhone] = useState('')
   const [businessSlug, setBusinessSlug] = useState('')
@@ -87,11 +90,13 @@ export default function SettingsPage() {
   useEffect(() => {
     getSettings().then(res => {
       if (!res) { setLoadError('Your business could not be loaded. Please refresh the page.'); return }
-      const { business: biz, gallery, config: cfg, staff } = res
+      const { business: biz, businessTypes: types, gallery, config: cfg, staff } = res
+      setBusinessTypes(types)
       setBusinessId(biz.id)
       setOwnerUserId(biz.user_id)
       setCurrentUserId(res.currentUserId)
       setBusinessName(biz.name)
+      setBusinessType(biz.type)
       setCustomerLabel(biz.customer_label ?? 'Customer')
       setBusinessPhone(biz.phone ?? '')
       setInactiveThresholdDays(String(biz.inactive_threshold_days))
@@ -187,6 +192,7 @@ export default function SettingsPage() {
     const parsedPrice = pricePerSlot.trim() ? parseFloat(pricePerSlot) : null
     const res = await updateBusiness({
         name: businessName.trim(),
+        type: businessType,
         phone: normalizePhone(businessPhone),
         inactive_threshold_days: threshold,
         address: address.trim() || null,
@@ -545,6 +551,25 @@ export default function SettingsPage() {
             </div>
               </>
             )}
+
+            <div className="space-y-2">
+              <Label>Business Type</Label>
+              <Select
+                value={businessType}
+                onValueChange={v => { if (v) setBusinessType(v) }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {businessTypes.map(bt => (
+                    <SelectItem key={bt.id} value={bt.id}>
+                      {bt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
             {modules?.visits !== false && (
             <div className="space-y-2">
