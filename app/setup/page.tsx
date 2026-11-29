@@ -1,21 +1,32 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import AuthShell from '@/components/auth-shell'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { normalizePhone } from '@/lib/phone'
+import type { BusinessTypeRecord } from '@/types'
 
 export default function SetupPage() {
   const [name, setName] = useState('')
+  const [type, setType] = useState('other')
   const [ownerName, setOwnerName] = useState('')
   const [phone, setPhone] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [businessTypes, setBusinessTypes] = useState<BusinessTypeRecord[]>([])
   const router = useRouter()
+
+  useEffect(() => {
+    const supabase = createClient()
+    supabase.from('business_types').select('*').order('label').then(({ data }) => {
+      if (data) setBusinessTypes(data)
+    })
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -34,10 +45,10 @@ export default function SetupPage() {
     // blocks doing this as two inserts from the browser.
     const { error } = await supabase.rpc('create_business', {
       p_name: name,
-      // The type no longer changes anything; the database still asks for one
-      p_type: 'other',
+      p_type: type,
       p_owner_name: ownerName,
       p_phone: normalizePhone(phone),
+      // Every business starts at 60 days, whatever its type; changeable in Settings
       p_inactive_threshold_days: 60,
     })
 
@@ -64,6 +75,19 @@ export default function SetupPage() {
                 placeholder="e.g. City Dental Clinic"
                 required
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="type">Business Type</Label>
+              <Select value={type} onValueChange={v => { if (v) setType(v) }}>
+                <SelectTrigger id="type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {businessTypes.map(bt => (
+                    <SelectItem key={bt.id} value={bt.id}>{bt.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="ownerName">Owner Name</Label>
