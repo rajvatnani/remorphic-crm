@@ -1,4 +1,5 @@
 import { enabledModules } from '@/lib/modules'
+import { labelsOf } from '@/lib/labels'
 import ModuleOff from '@/components/orders/module-off'
 import { getBusinessContext } from '@/lib/get-business-context'
 import Link from 'next/link'
@@ -29,7 +30,7 @@ export default async function LeadsPage({
   const ctx = await getBusinessContext()
   if (!ctx) return null
   const { supabase, business } = ctx
-  if (!enabledModules(business).leads) return <ModuleOff title="Leads" feature="Leads" />
+  if (!enabledModules(business).leads) return <ModuleOff title={labelsOf(business).leads} feature="Leads" />
 
   const today = localDateStr(new Date())
 
@@ -77,7 +78,7 @@ export default async function LeadsPage({
     <div className="p-6 max-w-6xl">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h1 className="font-heading font-heading text-4xl font-extrabold text-fest-ink tracking-tight tracking-tight">Leads</h1>
+          <h1 className="font-heading font-heading text-4xl font-extrabold text-fest-ink tracking-tight tracking-tight">{labelsOf(business).leads}</h1>
           <p className="text-sm text-gray-500 mt-1">{leads?.length ?? 0} total</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

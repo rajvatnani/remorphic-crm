@@ -1,3 +1,4 @@
+import { plural } from '@/lib/labels'
 import { getBusinessContext } from '@/lib/get-business-context'
 import AddCustomerDialog from './add-customer-dialog'
 import CustomerList from './customer-list'
@@ -51,12 +52,12 @@ export default async function CustomersPage() {
     <div className="p-6 max-w-6xl">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h1 className="font-heading font-heading text-4xl font-extrabold text-fest-ink tracking-tight tracking-tight">{label}s</h1>
+          <h1 className="font-heading font-heading text-4xl font-extrabold text-fest-ink tracking-tight tracking-tight">{plural(label)}</h1>
           <p className="text-sm text-gray-500 mt-1">{rows.length} total</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <ExportCsvButton
-            filenamePrefix={`${label.toLowerCase()}s`}
+            filenamePrefix={`${plural(label).toLowerCase()}`}
             headers={['Name', 'Phone', 'Gender', 'Date of Birth', 'Status', 'Visits']}
             rows={csvRows}
           />

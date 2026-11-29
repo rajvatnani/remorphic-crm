@@ -1,4 +1,6 @@
 import { cookies } from 'next/headers'
+import { LabelsProvider } from '@/components/labels-provider'
+import { labelsOf } from '@/lib/labels'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -56,7 +58,7 @@ export default async function DashboardLayout({
 
       {/* Main content */}
       <main className={`md:ml-64 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 ${isAdminViewing ? 'pt-22 md:pt-8' : 'pt-14 md:pt-0'}`}>
-        {children}
+        <LabelsProvider labels={labelsOf(business)}>{children}</LabelsProvider>
       </main>
     </div>
   )

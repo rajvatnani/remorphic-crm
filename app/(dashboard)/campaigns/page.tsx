@@ -1,5 +1,6 @@
 'use client'
 
+import { plural } from '@/lib/labels'
 import { useState, useEffect } from 'react'
 import { getCampaignCustomers } from '@/app/actions/page-data'
 import { lastSeen } from '@/lib/activity'
@@ -99,7 +100,7 @@ function InactiveTable({
           {customers.length === 0 && (
             <TableRow>
               <TableCell colSpan={5} className="text-center py-12 text-gray-400">
-                No inactive {label.toLowerCase()}s in this period.
+                No inactive {plural(label).toLowerCase()} in this period.
               </TableCell>
             </TableRow>
           )}
@@ -179,7 +180,7 @@ export default function CampaignsPage() {
       <div className="mb-6">
         <h1 className="font-heading font-heading text-4xl font-extrabold text-fest-ink tracking-tight tracking-tight">Campaigns</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Re-engage inactive {label.toLowerCase()}s with a personal message
+          Re-engage inactive {plural(label).toLowerCase()} with a personal message
         </p>
       </div>
 

@@ -1,3 +1,4 @@
+import { labelsOf } from '@/lib/labels'
 import type { Business } from '@/types'
 import {
   LayoutDashboard,
@@ -45,15 +46,15 @@ export function enabledModules(business: Partial<Business>): Record<ModuleKey, b
 
 export function navItems(business: Business, short = false): { href: string; label: string; icon: LucideIcon }[] {
   const on = enabledModules(business)
-  const customerLabel = (business.customer_label ?? 'Customer') + 's'
+  const names = labelsOf(business)
   const items: { href: string; label: string; icon: LucideIcon; show: boolean }[] = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, show: true },
-    { href: '/leads', label: 'Leads', icon: UserPlus, show: on.leads },
-    { href: '/customers', label: customerLabel, icon: Users, show: on.visits },
+    { href: '/leads', label: names.leads, icon: UserPlus, show: on.leads },
+    { href: '/customers', label: names.customers, icon: Users, show: on.visits },
     { href: '/appointments', label: short ? 'Appts' : 'Appointments', icon: CalendarDays, show: on.appointments },
     { href: '/visits', label: short ? 'Visits' : 'Visit Log', icon: ClipboardList, show: on.visits },
     { href: '/orders', label: 'Orders', icon: ShoppingBag, show: on.orders },
-    { href: '/items', label: 'Items', icon: Package, show: on.items },
+    { href: '/items', label: names.items, icon: Package, show: on.items },
     { href: '/reports', label: 'Reports', icon: BarChart3, show: on.orders },
     { href: '/campaigns', label: 'Campaigns', icon: Megaphone, show: on.visits },
   ]

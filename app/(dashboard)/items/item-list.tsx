@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useLabels } from '@/components/labels-provider'
 import { useRouter } from 'next/navigation'
 import { deleteItem, setItemArchived } from '@/app/actions/orders'
 import { formatRupees } from '@/lib/money'
@@ -27,6 +28,7 @@ export default function ItemList({
   /** /shop/<slug> when the shop link is on, for copying item links */
   shopPath: string | null
 }) {
+  const names = useLabels()
   const [copiedId, setCopiedId] = useState<string | null>(null)
   function copyLink(key: string, query: string) {
     if (!shopPath) return
@@ -93,14 +95,14 @@ export default function ItemList({
 
   const itemActions = (item: Item) => (
     <div className="flex items-center justify-end gap-1">
-      <button onClick={() => setEditing(item)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100" title="Edit item">
+      <button onClick={() => setEditing(item)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100" title={`Edit ${names.item.toLowerCase()}`}>
         <Pencil className="h-4 w-4" />
       </button>
       {shopPath && item.code && item.active && !item.archived && (
         <button
           onClick={() => copyLink(item.id, `item=${encodeURIComponent(item.code!)}`)}
           className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
-          title="Copy this item's shop link, to share on WhatsApp"
+          title="Copy its shop link, to share on WhatsApp"
         >
           {copiedId === item.id ? <Check className="h-4 w-4 text-green-600" /> : <Link2 className="h-4 w-4" />}
         </button>
@@ -117,7 +119,7 @@ export default function ItemList({
           <Archive className="h-4 w-4" />
         </button>
       )}
-      <button onClick={() => handleDelete(item)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50" title="Delete item">
+      <button onClick={() => handleDelete(item)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50" title={`Delete ${names.item.toLowerCase()}`}>
         <Trash2 className="h-4 w-4" />
       </button>
     </div>
@@ -127,15 +129,15 @@ export default function ItemList({
     <div className="p-4 sm:p-6 max-w-5xl">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="font-heading text-4xl font-extrabold text-fest-ink tracking-tight">Items</h1>
-          <p className="text-sm text-gray-500 mt-1">{items.length - archivedCount} items{archivedCount ? ` · ${archivedCount} archived` : ''}</p>
+          <h1 className="font-heading text-4xl font-extrabold text-fest-ink tracking-tight">{names.items}</h1>
+          <p className="text-sm text-gray-500 mt-1">{items.length - archivedCount} {names.items.toLowerCase()}{archivedCount ? ` · ${archivedCount} archived` : ''}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setManaging(true)} className="gap-2">
             <Tags className="h-4 w-4" /> Categories
           </Button>
           <Button onClick={() => setAdding(true)} className="bg-[#C81E5B] hover:bg-[#A81549] text-white gap-2">
-            <Plus className="h-4 w-4" /> Add Item
+            <Plus className="h-4 w-4" /> Add {names.item}
           </Button>
         </div>
       </div>
@@ -167,7 +169,7 @@ export default function ItemList({
           onClick={() => setShowArchived(a => !a)}
           className={`h-9 px-3 rounded-lg text-sm font-medium ${showArchived ? 'bg-fest-plum text-white' : 'border border-input text-gray-600 hover:bg-fest-cream'}`}
         >
-          {showArchived ? 'Back to items' : `Archived (${archivedCount})`}
+          {showArchived ? `Back to ${names.items.toLowerCase()}` : `Archived (${archivedCount})`}
         </button>
       )}
       </div>
@@ -176,7 +178,7 @@ export default function ItemList({
       <div className="md:hidden space-y-3">
         {filtered.length === 0 && (
           <p className="rounded-3xl border border-fest-line bg-white py-12 text-center text-sm text-gray-400">
-            {items.length === 0 ? 'No items yet. Add what you sell.' : showArchived ? 'No archived items match.' : 'No items match.'}
+            {items.length === 0 ? `No ${names.items.toLowerCase()} yet. Add your first one.` : showArchived ? `No archived ${names.items.toLowerCase()} match.` : `No ${names.items.toLowerCase()} match.`}
           </p>
         )}
         {filtered.map(item => (
@@ -228,7 +230,7 @@ export default function ItemList({
             {filtered.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-12 text-gray-400">
-                  {items.length === 0 ? 'No items yet. Add what you sell.' : showArchived ? 'No archived items match.' : 'No items match.'}
+                  {items.length === 0 ? `No ${names.items.toLowerCase()} yet. Add your first one.` : showArchived ? `No archived ${names.items.toLowerCase()} match.` : `No ${names.items.toLowerCase()} match.`}
                 </TableCell>
               </TableRow>
             )}

@@ -1,5 +1,6 @@
 'use client'
 
+import { plural } from '@/lib/labels'
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -122,7 +123,7 @@ export default function CustomerList({ customers, label }: { customers: Customer
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder={`Search ${label.toLowerCase()}s by name or phone…`}
+            placeholder={`Search ${plural(label).toLowerCase()} by name or phone…`}
             className="w-full h-9 pl-9 pr-3 rounded-lg border border-input bg-transparent text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             autoComplete="off"
           />
@@ -156,10 +157,10 @@ export default function CustomerList({ customers, label }: { customers: Customer
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-12 text-gray-400">
                   {customers.length === 0
-                    ? `No ${label.toLowerCase()}s yet. Add your first one!`
+                    ? `No ${plural(label).toLowerCase()} yet. Add your first one!`
                     : search
-                      ? `No ${label.toLowerCase()}s match "${search}".`
-                      : `No ${label.toLowerCase()}s match the selected status.`}
+                      ? `No ${plural(label).toLowerCase()} match "${search}".`
+                      : `No ${plural(label).toLowerCase()} match the selected status.`}
                 </TableCell>
               </TableRow>
             )}

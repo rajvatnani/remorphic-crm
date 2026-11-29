@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
+import { useLabels } from '@/components/labels-provider'
 import { useRouter } from 'next/navigation'
 import { saveItem, type ItemInput } from '@/app/actions/orders'
 import { describeItemFromPhoto } from '@/app/actions/ai'
@@ -38,6 +39,7 @@ export default function ItemDialog({
   categories: ItemCategory[]
   defaultLowStock: number
 }) {
+  const names = useLabels()
   const router = useRouter()
   const editing = item && !duplicate ? item : null
   const [error, setError] = useState<string | null>(null)
@@ -131,7 +133,7 @@ export default function ItemDialog({
     })
   }
 
-  const title = editing ? `Edit ${editing.code ?? 'item'}` : duplicate ? 'Duplicate item' : 'Add item'
+  const title = editing ? `Edit ${editing.code ?? names.item.toLowerCase()}` : duplicate ? `Duplicate ${names.item.toLowerCase()}` : `Add ${names.item.toLowerCase()}`
 
   return (
     <Dialog open onOpenChange={o => { if (!o) onClose() }}>
@@ -144,7 +146,7 @@ export default function ItemDialog({
           <div className="space-y-4 min-w-0">
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2 space-y-1.5">
-                <Label htmlFor="item_name">Item name</Label>
+                <Label htmlFor="item_name">{names.item} name</Label>
                 <Input id="item_name" name="name" defaultValue={item ? `${item.name}${duplicate ? ' (copy)' : ''}` : ''} required maxLength={200} />
               </div>
               <div className="space-y-1.5">
@@ -243,7 +245,7 @@ export default function ItemDialog({
                   )
                 })}
               </div>
-              <p className="text-xs text-gray-400">Tap to add or remove. Customers see these on the item photo.</p>
+              <p className="text-xs text-gray-400">Tap to add or remove. Shown on the photo in your shop link.</p>
             </div>
 
             <label className="flex items-center gap-2 text-sm text-gray-700">
@@ -315,7 +317,7 @@ export default function ItemDialog({
 
             {error && <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-md">{error}</p>}
             <Button type="submit" disabled={pending || uploading > 0} className="w-full h-11 bg-[#C81E5B] hover:bg-[#A81549] text-white">
-              {pending ? 'Saving…' : uploading > 0 ? 'Uploading photos…' : 'Save item'}
+              {pending ? 'Saving…' : uploading > 0 ? 'Uploading photos…' : `Save ${names.item.toLowerCase()}`}
             </Button>
             <Button type="button" variant="outline" className="w-full" onClick={onClose}>Cancel</Button>
           </div>
