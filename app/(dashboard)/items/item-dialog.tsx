@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
-import { leftoverAttributes, numberOf, valueFor, type ItemField } from '@/lib/item-fields'
+import { leftoverAttributes, numberOf, safeLink, valueFor, type ItemField } from '@/lib/item-fields'
 import { useLabels } from '@/components/labels-provider'
 import { useRouter } from 'next/navigation'
 import { saveItem, type ItemInput } from '@/app/actions/orders'
@@ -125,6 +125,10 @@ export default function ItemDialog({
         const n = numberOf(v.replace(/,/g, ''))
         if (n === null) { setError(`${field.name} must be a number${field.unit ? ` (in ${field.unit})` : ''}.`); return }
         attributes[field.name] = n
+      } else if (field.type === 'link') {
+        const url = safeLink(v)
+        if (!url) { setError(`${field.name} must be a web link starting with https://`); return }
+        attributes[field.name] = url
       } else {
         attributes[field.name] = v
       }
@@ -277,7 +281,9 @@ export default function ItemDialog({
                             <Input
                               id={id}
                               name={id}
-                              inputMode={field.type === 'number' ? 'decimal' : undefined}
+                              inputMode={field.type === 'number' ? 'decimal' : field.type === 'link' ? 'url' : undefined}
+                              type={field.type === 'link' ? 'url' : 'text'}
+                              placeholder={field.type === 'link' ? 'https://maps.app.goo.gl/…' : undefined}
                               defaultValue={current === undefined ? '' : String(current)}
                             />
                           )}

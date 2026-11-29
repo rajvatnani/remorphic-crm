@@ -1,13 +1,15 @@
 // Key attributes for items. A business defines its fields in Settings as JSON;
 // each item stores its values as JSON, matched to fields by name.
 
-export type FieldType = 'text' | 'number' | 'choice'
+export type FieldType = 'text' | 'number' | 'choice' | 'link'
 
 export interface ItemField {
   name: string
   type: FieldType
   unit?: string
   options?: string[]
+  /** For a link: the button text, e.g. "View on Google Maps" */
+  label?: string
 }
 
 export type Attributes = Record<string, string | number>
@@ -17,7 +19,8 @@ export const FIELDS_EXAMPLE = `[
   { "name": "Total land", "type": "text" },
   { "name": "Size", "type": "number", "unit": "bigha" },
   { "name": "Distance from Indore", "type": "number", "unit": "km" },
-  { "name": "Unit price", "type": "number", "unit": "lacs" }
+  { "name": "Unit price", "type": "number", "unit": "lacs" },
+  { "name": "Map", "type": "link", "label": "View on Google Maps" }
 ]`
 
 const MAX_FIELDS = 30
@@ -50,13 +53,17 @@ export function checkFields(raw: unknown): { ok: true; fields: ItemField[] } | {
     if (seen.has(key)) return { ok: false, error: `"${name}" is listed twice.` }
     seen.add(key)
     const type = f.type ?? 'text'
-    if (type !== 'text' && type !== 'number' && type !== 'choice') {
-      return { ok: false, error: `"${name}": type must be "text", "number" or "choice".` }
+    if (type !== 'text' && type !== 'number' && type !== 'choice' && type !== 'link') {
+      return { ok: false, error: `"${name}": type must be "text", "number", "choice" or "link".` }
     }
     const field: ItemField = { name, type }
     if (f.unit != null) {
       if (typeof f.unit !== 'string') return { ok: false, error: `"${name}": unit must be text, like "km".` }
       if (f.unit.trim()) field.unit = f.unit.trim().slice(0, 20)
+    }
+    if (f.label != null) {
+      if (typeof f.label !== 'string') return { ok: false, error: `"${name}": label must be text, like "View on Google Maps".` }
+      if (type === 'link' && f.label.trim()) field.label = f.label.trim().slice(0, 40)
     }
     if (type === 'choice') {
       const opts = Array.isArray(f.options) ? f.options.filter(o => typeof o === 'string').map(o => o.trim()).filter(Boolean) : []
@@ -82,7 +89,7 @@ export function cleanAttributes(raw: unknown): Attributes {
     const key = k.replace(/\s+/g, ' ').trim().slice(0, 40)
     if (!key) continue
     if (typeof v === 'number' && Number.isFinite(v)) out[key] = v
-    else if (typeof v === 'string' && v.trim()) out[key] = v.trim().slice(0, 200)
+    else if (typeof v === 'string' && v.trim()) out[key] = v.trim().slice(0, 1000)
   }
   return out
 }
@@ -105,6 +112,7 @@ export function numberOf(v: string | number | undefined): number | null {
 /** How a value reads on a page, e.g. "10 bigha" */
 export function showValue(field: ItemField, v: string | number | undefined): string {
   if (v === undefined || v === '') return ''
+  if (field.type === 'link') return safeLink(v) ? field.label || (isMapLink(String(v)) ? 'View on Google Maps' : 'Open link') : ''
   const n = field.type === 'number' ? numberOf(v) : null
   const text = n !== null ? n.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : String(v)
   return field.unit && n !== null ? `${text} ${field.unit}` : text
@@ -115,4 +123,27 @@ export function leftoverAttributes(attrs: Attributes | null | undefined, fields:
   if (!attrs) return []
   const names = new Set(fields.map(f => f.name.toLowerCase()))
   return Object.entries(attrs).filter(([k]) => !names.has(k.toLowerCase()))
+}
+
+/** A web link that is safe to open (http or https only), or null */
+export function safeLink(v: string | number | undefined): string | null {
+  if (typeof v !== 'string') return null
+  try {
+    const url = new URL(v.trim())
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+/** Google Maps links get a map pin on the catalogue */
+export function isMapLink(url: string): boolean {
+  try {
+    const { hostname, pathname } = new URL(url)
+    return hostname === 'maps.app.goo.gl' || hostname.startsWith('maps.google.') ||
+      (hostname === 'goo.gl' && pathname.startsWith('/maps')) ||
+      (/(^|\.)google\.[a-z.]+$/.test(hostname) && pathname.startsWith('/maps'))
+  } catch {
+    return false
+  }
 }

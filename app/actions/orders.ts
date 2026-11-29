@@ -8,7 +8,7 @@ import { normalizePhone, isValidPhone } from '@/lib/phone'
 import { toPaise } from '@/lib/money'
 import type { OrderStatus } from '@/types'
 import { cleanTags } from '@/lib/item-tags'
-import { cleanAttributes } from '@/lib/item-fields'
+import { cleanAttributes, fieldsOf, safeLink, valueFor } from '@/lib/item-fields'
 
 type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 
@@ -101,6 +101,12 @@ export async function saveItem(itemId: string | null, input: ItemInput): Promise
   const cleaned = cleanItem(input)
   if ('error' in cleaned) return { ok: false, error: cleaned.error! }
   const { supabase, business } = await getBusiness()
+
+  // Link fields only keep web links (http or https)
+  for (const field of fieldsOf(business).filter(f => f.type === 'link')) {
+    const v = valueFor(cleaned.row.attributes, field)
+    if (v !== undefined && !safeLink(v)) return { ok: false, error: `${field.name} must be a web link starting with https://` }
+  }
 
   // A blank code on a new item gets the next automatic one; on an
   // existing item it leaves the current code alone
