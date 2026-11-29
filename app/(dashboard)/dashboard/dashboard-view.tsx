@@ -95,7 +95,7 @@ export default function DashboardView({ business, on, label, orderStats, apptSta
               <Hourglass className="h-5 w-5" /> Approve bookings
             </Link>
           )}
-          {on.orders && (
+          {on.items && (
             <Link
               href="/items"
               className={`inline-flex items-center gap-2 rounded-full px-5 py-3 font-bold ${todo.length ? 'bg-white/15 text-white hover:bg-white/25' : 'bg-fest-marigold text-fest-plumdeep hover:bg-[#ffc44d]'}`}
@@ -164,11 +164,27 @@ export default function DashboardView({ business, on, label, orderStats, apptSta
         </>
       )}
 
+      {on.items && !on.orders && (
+        <>
+          <SectionTitle href="/items" linkLabel="All items →">Your catalogue</SectionTitle>
+          <div className="max-w-xl rounded-3xl border border-fest-line bg-white p-5" style={{ boxShadow: '0 2px 0 #F1E0C2' }}>
+            <h3 className="font-friendly text-lg font-bold mb-3">Share your links</h3>
+            {shareLinks.length ? (
+              <ShareLinks links={shareLinks} businessName={business.name} />
+            ) : (
+              <p className="text-sm text-fest-ink/60">
+                Turn on the shop link in <Link href="/settings" className="font-bold text-fest-rani underline">Settings → Features</Link> to share your catalogue.
+              </p>
+            )}
+          </div>
+        </>
+      )}
+
       {on.appointments && (
         <>
           <SectionTitle href="/appointments" linkLabel="Appointments →">Appointments</SectionTitle>
           <StatGrid stats={apptStats} />
-          {!on.orders && shareLinks.length > 0 && (
+          {!on.orders && !on.items && shareLinks.length > 0 && (
             <div className="mt-4 max-w-xl rounded-3xl border border-fest-line bg-white p-5" style={{ boxShadow: '0 2px 0 #F1E0C2' }}>
               <h3 className="font-friendly text-lg font-bold mb-3">Share your booking link</h3>
               <ShareLinks links={shareLinks} businessName={business.name} />

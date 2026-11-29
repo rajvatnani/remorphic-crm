@@ -12,7 +12,7 @@ export default async function ReportsPage({
   const ctx = await getBusinessContext()
   if (!ctx) return null
   const { supabase, business } = ctx
-  if (!enabledModules(business).orders) return <ModuleOff title="Reports" />
+  if (!enabledModules(business).orders) return <ModuleOff title="Reports" feature="Orders" />
 
   const sp = await searchParams
   const range: RangeKey = RANGES.some(r => r.key === sp.range) ? (sp.range as RangeKey) : '30d'

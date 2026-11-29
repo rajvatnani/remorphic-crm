@@ -20,10 +20,10 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const image = data.business.photo ?? data.items.find(i => i.photo_url)?.photo_url ?? undefined
   return {
     title: data.business.name,
-    description: data.business.shop_description || `Browse and order from ${data.business.name}`,
+    description: data.business.shop_description || `Browse${data.business.can_order ? ' and order' : ''} from ${data.business.name}`,
     openGraph: {
       title: data.business.name,
-      description: data.business.shop_description || `Browse and order from ${data.business.name}`,
+      description: data.business.shop_description || `Browse${data.business.can_order ? ' and order' : ''} from ${data.business.name}`,
       images: image ? [image] : undefined,
     },
   }

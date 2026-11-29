@@ -8,7 +8,7 @@ export default async function ItemsPage() {
   const ctx = await getBusinessContext()
   if (!ctx) return null
   const { supabase, business } = ctx
-  if (!enabledModules(business).orders) return <ModuleOff title="Items" />
+  if (!enabledModules(business).items) return <ModuleOff title="Items" feature="Items" />
 
   const [{ data: items }, { data: categories }] = await Promise.all([
     supabase.from('items').select('*').eq('business_id', business.id).order('name'),

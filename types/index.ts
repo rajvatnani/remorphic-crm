@@ -21,6 +21,7 @@ export interface Business {
   appointments_enabled?: boolean
   visits_enabled?: boolean
   orders_enabled?: boolean
+  items_enabled?: boolean
   shop_enabled?: boolean
   gstin?: string | null
   invoice_note?: string | null

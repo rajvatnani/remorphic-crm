@@ -1,5 +1,6 @@
 'use server'
 
+import { enabledModules } from '@/lib/modules'
 import { createHmac } from 'node:crypto'
 import { headers } from 'next/headers'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
@@ -56,16 +57,21 @@ export interface ShopBusiness {
   upi_id?: string | null
   delivery_flat_paise?: number
   free_delivery_above_paise?: number | null
+  /** False for a catalogue: people browse and ask, but cannot order */
+  can_order: boolean
 }
 
 export async function getShopData(slug: string): Promise<{ business: ShopBusiness; items: ShopItem[]; categories: ShopCategory[] } | null> {
   const admin = adminClient()
   const { data: business } = await admin
     .from('businesses')
-    .select('id, name, slug, address, photo, phone, payment_qr, orders_enabled, shop_enabled, shop_description, upi_id, delivery_flat_paise, free_delivery_above_paise, show_sold_out')
+    // '*' so this keeps working before items_module_migration.sql adds items_enabled
+    .select('*')
     .eq('slug', String(slug))
     .maybeSingle()
-  if (!business || !business.orders_enabled || !business.shop_enabled) return null
+  if (!business || !business.shop_enabled) return null
+  const { items: itemsOn, orders: canOrder } = enabledModules(business)
+  if (!itemsOn) return null
 
   const [{ data: items }, { data: categories }] = await Promise.all([
     admin
@@ -83,12 +89,27 @@ export async function getShopData(slug: string): Promise<{ business: ShopBusines
       .order('name'),
   ])
 
-  const { orders_enabled: _o, shop_enabled: _s, show_sold_out: showSoldOut, ...pub } = business
-  void _o; void _s
+  const showSoldOut = business.show_sold_out
+  // Only what the public page needs
+  const pub: ShopBusiness = {
+    id: business.id,
+    name: business.name,
+    slug: business.slug,
+    address: business.address ?? null,
+    photo: business.photo ?? null,
+    phone: business.phone ?? null,
+    payment_qr: business.payment_qr ?? null,
+    shop_description: business.shop_description ?? null,
+    // Payment details only matter when people can order
+    upi_id: canOrder ? business.upi_id ?? null : null,
+    delivery_flat_paise: business.delivery_flat_paise ?? 0,
+    free_delivery_above_paise: business.free_delivery_above_paise ?? null,
+    can_order: canOrder,
+  }
   // The business can hide sold-out items instead of showing them greyed out
   const list = ((items ?? []) as ShopItem[]).filter(i => showSoldOut !== false || i.stock == null || i.stock > 0)
   return {
-    business: pub as ShopBusiness,
+    business: pub,
     items: list,
     // Only categories that have something on sale
     categories: ((categories ?? []) as ShopCategory[]).filter(c => list.some(i => i.category_id === c.id)),

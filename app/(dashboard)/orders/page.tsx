@@ -14,7 +14,7 @@ export default async function OrdersPage({
   const ctx = await getBusinessContext()
   if (!ctx) return null
   const { supabase, business } = ctx
-  if (!enabledModules(business).orders) return <ModuleOff title="Orders" />
+  if (!enabledModules(business).orders) return <ModuleOff title="Orders" feature="Orders" />
 
   const { new: newFor } = await searchParams
   const { orders, items, customers, categories } = await loadOrderData(supabase, business.id)

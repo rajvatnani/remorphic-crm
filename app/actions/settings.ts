@@ -13,7 +13,7 @@ type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string
 const EDITABLE = new Set([
   'name', 'type', 'customer_label', 'phone', 'inactive_threshold_days', 'address', 'maps_url',
   'photo', 'price_per_slot', 'services_offered', 'payment_qr',
-  'leads_enabled', 'appointments_enabled', 'visits_enabled', 'orders_enabled', 'shop_enabled',
+  'leads_enabled', 'appointments_enabled', 'visits_enabled', 'items_enabled', 'orders_enabled', 'shop_enabled',
   'gstin', 'invoice_note', 'order_alert_email', 'item_code_prefix', 'default_low_stock', 'ai_instructions',
   'shop_description', 'upi_id', 'delivery_flat_paise', 'free_delivery_above_paise', 'show_sold_out',
 ])

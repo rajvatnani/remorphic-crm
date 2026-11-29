@@ -20,7 +20,8 @@ export default function FeaturesCard({
   const router = useRouter()
   const [businessId, setBusinessId] = useState<string | null>(null)
   const [switches, setSwitches] = useState<Record<ModuleKey, boolean> | null>(null)
-  const on = switches
+  // Items also counts as on while Orders is on
+  const on = switches && { ...switches, items: switches.items || switches.orders }
   const onKey = on && JSON.stringify(on)
 
   // Let the page show or hide fields that belong to a feature
@@ -190,18 +191,20 @@ export default function FeaturesCard({
       <CardContent className="space-y-3">
         {!on && <p className="text-sm text-gray-400">Loading…</p>}
         {on && MODULES.map(m => {
+          // Items stays on while Orders is on
+          const locked = m.key === 'items' && on.orders
           return (
           <Fragment key={m.key}>
-          <label className="flex items-start justify-between gap-4 cursor-pointer">
+          <label className={`flex items-start justify-between gap-4 ${locked ? 'cursor-default' : 'cursor-pointer'}`}>
             <span>
               <span className="block text-sm font-medium text-fest-ink">{m.label}</span>
-              <span className="block text-xs text-gray-500">{m.description}</span>
+              <span className="block text-xs text-gray-500">{locked ? 'On because Orders is on: orders are for your items' : m.description}</span>
             </span>
             <input
               type="checkbox"
               role="switch"
               checked={on[m.key]}
-              disabled={pending}
+              disabled={pending || locked}
               onChange={e => toggle(m.key, m.column, e.target.checked)}
               className="mt-1 h-4 w-4 accent-[#C81E5B]"
             />
@@ -214,12 +217,16 @@ export default function FeaturesCard({
           </Fragment>
           )
         })}
-        {on?.orders && (
+        {on?.items && (
           <div className="ml-4 pl-4 border-l-2 border-fest-line space-y-2">
             <label className="flex items-start justify-between gap-4 cursor-pointer">
               <span>
                 <span className="block text-sm font-medium text-fest-ink">Shop link</span>
-                <span className="block text-xs text-gray-500">A page where customers see your items and order, with no login</span>
+                <span className="block text-xs text-gray-500">
+                  {on.orders
+                    ? 'A page where customers see your items and order, with no login'
+                    : 'A catalogue page where people see your items and contact you on WhatsApp. Turn on Orders to let them order.'}
+                </span>
               </span>
               <input
                 type="checkbox"
@@ -243,7 +250,7 @@ export default function FeaturesCard({
                 <a href={shopUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-gray-600 hover:underline whitespace-nowrap">Open</a>
               </div>
             )}
-            {shopOn && businessId && <ShopSettings businessId={businessId} />}
+            {shopOn && businessId && <ShopSettings businessId={businessId} canOrder={on.orders} />}
             <form onSubmit={saveItemSettings} className="space-y-2 pt-2">
               <span className="block text-sm font-medium text-fest-ink">Items</span>
               <div className="grid grid-cols-2 gap-2">
@@ -292,6 +299,8 @@ export default function FeaturesCard({
                 {aiSaved && <span className="text-xs text-green-600">Saved</span>}
               </div>
             </form>
+            {on.orders && (
+            <>
             <form onSubmit={saveAlertEmail} className="space-y-2 pt-2">
               <span className="block text-sm font-medium text-fest-ink">Email new shop orders to</span>
               <div className="flex gap-2">
@@ -343,6 +352,8 @@ export default function FeaturesCard({
                 {invoiceSaved && <span className="text-xs text-green-600">Saved</span>}
               </div>
             </form>
+            </>
+            )}
           </div>
         )}
         {error && <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-md">{error}</p>}
