@@ -83,7 +83,7 @@ export default function ItemList({
 
   // The first few key attributes, e.g. "10 bigha · 45 km"
   const attrLine = (item: Item) =>
-    fields.map(f => showValue(f, valueFor(item.attributes, f))).filter(Boolean).slice(0, 3).join(' · ')
+    fields.filter(f => f.type !== 'link').map(f => showValue(f, valueFor(item.attributes, f))).filter(Boolean).slice(0, 3).join(' · ')
 
   const stockButton = (item: Item) => (
     <>

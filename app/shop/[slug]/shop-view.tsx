@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
-import { numberOf, showValue, valueFor } from '@/lib/item-fields'
+import { isMapLink, numberOf, safeLink, showValue, valueFor } from '@/lib/item-fields'
 import { plural } from '@/lib/labels'
 import { useRouter } from 'next/navigation'
 import { placeShopOrder, type ShopBusiness, type ShopItem, type ShopCategory } from '@/app/actions/shop'
 import { formatRupees } from '@/lib/money'
 import { itemTags } from '@/lib/item-tags'
 import PhotoViewer from './photo-viewer'
-import { Search, ShoppingBag, Minus, Plus, MapPin, Maximize2, ArrowLeft } from 'lucide-react'
+import { Search, ShoppingBag, Minus, Plus, MapPin, Maximize2, ArrowLeft, ExternalLink } from 'lucide-react'
 
 type Cart = Record<string, number> // item id → qty
 
@@ -573,6 +573,25 @@ export default function ShopView({
                           {fields.map(f => {
                             const text = showValue(f, valueFor(item.attributes, f))
                             if (!text) return null
+                            if (f.type === 'link') {
+                              const url = safeLink(valueFor(item.attributes, f))!
+                              return (
+                                <div key={f.name} className="flex items-center justify-between gap-3 px-3 py-1.5">
+                                  <dt className="text-store-ink/60">{f.name}</dt>
+                                  <dd>
+                                    <a
+                                      href={url}
+                                      target="_blank"
+                                      rel="noopener noreferrer nofollow"
+                                      className="inline-flex items-center gap-1.5 rounded-full bg-store-ink px-3 py-1 text-xs font-bold text-store-cream hover:bg-black"
+                                    >
+                                      {isMapLink(url) ? <MapPin className="h-3.5 w-3.5" /> : <ExternalLink className="h-3.5 w-3.5" />}
+                                      {text}
+                                    </a>
+                                  </dd>
+                                </div>
+                              )
+                            }
                             return (
                               <div key={f.name} className="flex justify-between gap-3 px-3 py-1.5">
                                 <dt className="text-store-ink/60">{f.name}</dt>

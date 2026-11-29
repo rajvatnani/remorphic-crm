@@ -35,7 +35,8 @@ export default function ItemFieldsEditor({ initial }: { initial: ItemField[] }) 
       <span className="block text-sm font-medium text-fest-ink">Key attributes</span>
       <span className="block text-xs text-gray-500">
         Fields every item has, shown on the item form and the catalogue, with filters. Types: &quot;text&quot;, &quot;number&quot; (with an
-        optional &quot;unit&quot;) or &quot;choice&quot; (with &quot;options&quot;). Leave empty for none.
+        optional &quot;unit&quot;), &quot;choice&quot; (with &quot;options&quot;) or &quot;link&quot; (with an optional button
+        &quot;label&quot;, e.g. a Google Maps link). Leave empty for none.
       </span>
       <textarea
         value={text}
